@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-11-27T01:02Z",
+ "checked": "2026-11-29T22:40Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -45,7 +45,7 @@
    "Kendre Miller": "NO->DAL"
   },
   "nfl4th": {
-   "plays": 2509
+   "plays": 2567
   },
   "visuals": [
    "att",
@@ -70,8 +70,8 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 28,
-   "sites": 14,
+   "games": 30,
+   "sites": 17,
    "failed": 0
   },
   "recaps": {
@@ -79,19 +79,13 @@
    "published": 27,
    "walk": 162
   },
-  "email_images": 9,
-  "email": {
-   "created": 1,
-   "total": 1,
-   "status": "about_to_send"
-  },
   "games": 16,
   "projected_games": 93,
   "summaries": {
-   "llm": 10,
+   "llm": 2,
    "rule": 0,
-   "kept": 3,
-   "cached": 3
+   "kept": 14,
+   "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
