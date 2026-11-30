@@ -1,7 +1,9 @@
 {
- "status": "ok",
- "checked": "2026-11-29T22:40Z",
- "warnings": [],
+ "status": "warn",
+ "checked": "2026-11-30T01:57Z",
+ "warnings": [
+  "weather: 1 of 18 forecast requests failed. First error: ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=30)"
+ ],
  "errors": [],
  "info": {
   "week": 12,
@@ -70,9 +72,9 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 30,
-   "sites": 17,
-   "failed": 0
+   "games": 28,
+   "sites": 18,
+   "failed": 1
   },
   "recaps": {
    "graded": 0,
@@ -82,9 +84,9 @@
   "games": 16,
   "projected_games": 93,
   "summaries": {
-   "llm": 2,
+   "llm": 1,
    "rule": 0,
-   "kept": 14,
+   "kept": 15,
    "cached": 0
   },
   "luck": {
