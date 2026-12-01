@@ -1,11 +1,13 @@
 {
- "status": "ok",
- "checked": "2026-11-30T07:58Z",
- "warnings": [],
+ "status": "warn",
+ "checked": "2026-12-01T11:46Z",
+ "warnings": [
+  "weather: 1 of 18 forecast requests failed. First error: ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=30)"
+ ],
  "errors": [],
  "info": {
-  "week": 12,
-  "plays": 19968,
+  "week": 13,
+  "plays": 21900,
   "flags": {
    "ftn": true,
    "pressure": "proxy",
@@ -18,17 +20,10 @@
    "ftn": true
   },
   "extras": [
-   "box_def",
-   "box_off",
    "ff",
    "ff_def",
    "press_def",
    "press_off",
-   "qb_aggr",
-   "qb_ttt",
-   "rb_ryoe",
-   "tackle_def",
-   "tackle_off",
    "wopr",
    "wr_cush",
    "wr_sep"
@@ -37,15 +32,15 @@
    "Jimmy Horn Jr.": "CAR->CLE",
    "Cooper Rush": "ATL->TB",
    "Andy Dalton": "PHI->ATL",
+   "Odell Beckham Jr.": "NYG->MIN",
    "Jared Wayne": "HOU->MIA",
    "Ryan Miller": "MIA->NE",
-   "Odell Beckham Jr.": "NYG->MIN",
    "Hayden Rucci": "LAC->PHI",
    "Marquez Valdes-Scantling": "LAC->PIT",
    "Kendre Miller": "NO->DAL"
   },
   "nfl4th": {
-   "plays": 2567
+   "plays": 2732
   },
   "visuals": [
    "att",
@@ -70,37 +65,37 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 30,
+   "games": 28,
    "sites": 18,
-   "failed": 0
+   "failed": 1
   },
   "recaps": {
-   "graded": 0,
-   "published": 27,
-   "walk": 162
+   "graded": 16,
+   "published": 43,
+   "walk": 178
   },
-  "games": 16,
-  "projected_games": 93,
+  "games": 14,
+  "projected_games": 79,
   "summaries": {
-   "llm": 1,
+   "llm": 14,
    "rule": 0,
-   "kept": 15,
+   "kept": 0,
    "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
    "fumbles_in_data": true,
    "cv_ll": {
-    "raw": 0.6287,
-    "adjusted": 0.6275
+    "raw": 0.6277,
+    "adjusted": 0.6264
    }
   },
   "model": {
    "ran": true,
    "alpha": 0.1,
    "sigma": 12.0,
-   "hfa": 1.66,
-   "n_train": 2724
+   "hfa": 1.65,
+   "n_train": 2740
   }
  }
 }
