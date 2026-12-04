@@ -1,9 +1,7 @@
 {
- "status": "warn",
- "checked": "2026-12-01T11:46Z",
- "warnings": [
-  "weather: 1 of 18 forecast requests failed. First error: ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=30)"
- ],
+ "status": "ok",
+ "checked": "2026-12-04T01:02Z",
+ "warnings": [],
  "errors": [],
  "info": {
   "week": 13,
@@ -20,10 +18,17 @@
    "ftn": true
   },
   "extras": [
+   "box_def",
+   "box_off",
    "ff",
    "ff_def",
    "press_def",
    "press_off",
+   "qb_aggr",
+   "qb_ttt",
+   "rb_ryoe",
+   "tackle_def",
+   "tackle_off",
    "wopr",
    "wr_cush",
    "wr_sep"
@@ -33,14 +38,21 @@
    "Cooper Rush": "ATL->TB",
    "Andy Dalton": "PHI->ATL",
    "Odell Beckham Jr.": "NYG->MIN",
-   "Jared Wayne": "HOU->MIA",
    "Ryan Miller": "MIA->NE",
+   "Jared Wayne": "HOU->MIA",
+   "Craig Reynolds": "WAS->TB",
+   "AJ Dillon": "CAR->PHI",
+   "Marquez Valdes-Scantling": "LAC->DAL",
    "Hayden Rucci": "LAC->PHI",
-   "Marquez Valdes-Scantling": "LAC->PIT",
-   "Kendre Miller": "NO->DAL"
+   "Jaleel McLaughlin": "CLE->LAC",
+   "Kendre Miller": "NO->DAL",
+   "Dameon Pierce": "PHI->CHI",
+   "LaJohntay Wester": "BAL->NYG",
+   "Cody White": "LV->MIN",
+   "Daniel Jones": "IND->ATL"
   },
   "nfl4th": {
-   "plays": 2732
+   "plays": 2746
   },
   "visuals": [
    "att",
@@ -65,12 +77,12 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 28,
+   "games": 30,
    "sites": 18,
-   "failed": 1
+   "failed": 0
   },
   "recaps": {
-   "graded": 16,
+   "graded": 0,
    "published": 43,
    "walk": 178
   },
