@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-04T01:02Z",
+ "checked": "2026-12-04T09:11Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -38,15 +38,15 @@
    "Cooper Rush": "ATL->TB",
    "Andy Dalton": "PHI->ATL",
    "Odell Beckham Jr.": "NYG->MIN",
-   "Ryan Miller": "MIA->NE",
    "Jared Wayne": "HOU->MIA",
+   "Ryan Miller": "MIA->NE",
    "Craig Reynolds": "WAS->TB",
    "AJ Dillon": "CAR->PHI",
-   "Marquez Valdes-Scantling": "LAC->DAL",
    "Hayden Rucci": "LAC->PHI",
+   "Marquez Valdes-Scantling": "LAC->DAL",
    "Jaleel McLaughlin": "CLE->LAC",
-   "Kendre Miller": "NO->DAL",
    "Dameon Pierce": "PHI->CHI",
+   "Kendre Miller": "NO->DAL",
    "LaJohntay Wester": "BAL->NYG",
    "Cody White": "LV->MIN",
    "Daniel Jones": "IND->ATL"
@@ -77,7 +77,7 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 30,
+   "games": 29,
    "sites": 18,
    "failed": 0
   },
@@ -89,10 +89,10 @@
   "games": 14,
   "projected_games": 79,
   "summaries": {
-   "llm": 14,
+   "llm": 6,
    "rule": 0,
-   "kept": 0,
-   "cached": 0
+   "kept": 1,
+   "cached": 7
   },
   "luck": {
    "turnover_adjusted": true,
