@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-04T09:11Z",
+ "checked": "2026-12-06T22:46Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -52,7 +52,7 @@
    "Daniel Jones": "IND->ATL"
   },
   "nfl4th": {
-   "plays": 2746
+   "plays": 2760
   },
   "visuals": [
    "att",
@@ -77,8 +77,8 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 29,
-   "sites": 18,
+   "games": 32,
+   "sites": 17,
    "failed": 0
   },
   "recaps": {
@@ -89,10 +89,10 @@
   "games": 14,
   "projected_games": 79,
   "summaries": {
-   "llm": 6,
+   "llm": 2,
    "rule": 0,
-   "kept": 1,
-   "cached": 7
+   "kept": 12,
+   "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
