@@ -52,9 +52,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    outputs:
+      uploaded: ${{ steps.upload.outcome }}
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
@@ -64,16 +63,16 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m playwright install --with-deps chromium  # email chart images
       - name: Decide whether this run sends the newsletter
-        # Only the Thursday 12:03 PM schedule sends (even if GitHub starts it late, as long as it is still Thursday ET).
-        # The Wednesday 7 PM run is excluded by name, so a late start past midnight cannot send early.
-        # The weekly marker (email_sent.json) still stops a second send in the same week.
+        # Any scheduled run from Thu 12:00 PM to Fri 11:59 PM ET sends. GitHub often starts scheduled runs hours late,
+        # so the run that sends may be the Thursday one or a late one. Sat, Sun and Mon runs never send.
+        # The weekly marker (email_sent.json) stops a second send in the same week.
         run: |
-          d=$(TZ=America/New_York date +%u)
+          d=$(TZ=America/New_York date +%u); h=$(TZ=America/New_York date +%H)
           if [ "${{ inputs.send_email }}" = "true" ]; then s=1
-          elif [ "${{ github.event.schedule }}" = "3 17 * * 4" ] && [ "$d" = "4" ]; then s=1
+          elif [ "${{ github.event_name }}" = "schedule" ] && { { [ "$d" = "4" ] && [ "$h" -ge 12 ]; } || [ "$d" = "5" ]; }; then s=1
           else s=0; fi
           echo "SEND_EMAIL=$s" >> "$GITHUB_ENV"
-          echo "SEND_EMAIL=$s (event: ${{ github.event_name }}, Eastern weekday: $d, 4 = Thursday)"
+          echo "SEND_EMAIL=$s (event: ${{ github.event_name }}, schedule: ${{ github.event.schedule }}, Eastern weekday $d hour $h)"
       - name: Build report
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -104,10 +103,21 @@ jobs:
       - uses: actions/configure-pages@v5
       - name: Cache-bust CSS and JS
         run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}/g" site/*.html
-      - uses: actions/upload-pages-artifact@v5
+      - id: upload
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
+      - name: Health check (fails the run on errors; the deploy job still runs)
+        run: python -m pipeline.health site/data/health.json
+
+  # Deploy in its own job: deploy-pages in the same job as the upload often finds no artifact (actions/deploy-pages#451).
+  deploy:
+    needs: build
+    if: always() && needs.build.outputs.uploaded == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v4
-      - name: Health check (fails the run on errors, after the site deploys)
-        run: python -m pipeline.health site/data/health.json
