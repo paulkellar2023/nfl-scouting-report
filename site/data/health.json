@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-08T08:11Z",
+ "checked": "2026-12-10T14:24Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -45,11 +45,13 @@
    "Jaleel McLaughlin": "CLE->LAC",
    "Dameon Pierce": "PHI->CHI",
    "LaJohntay Wester": "BAL->NYG",
+   "Devin Duvernay": "ARI->BAL",
    "Cody White": "LV->MIN",
+   "J.K. Dobbins": "DEN->JAX",
    "Daniel Jones": "IND->ATL"
   },
   "nfl4th": {
-   "plays": 2934
+   "plays": 2945
   },
   "visuals": [
    "att",
@@ -74,12 +76,12 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 31,
+   "games": 32,
    "sites": 18,
    "failed": 0
   },
   "recaps": {
-   "graded": 14,
+   "graded": 0,
    "published": 57,
    "walk": 192
   },
