@@ -1,9 +1,7 @@
 {
- "status": "warn",
- "checked": "2026-12-11T02:06Z",
- "warnings": [
-  "weather: 2 of 19 forecast requests failed. First error: ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=30)"
- ],
+ "status": "ok",
+ "checked": "2026-12-11T08:29Z",
+ "warnings": [],
  "errors": [],
  "info": {
   "week": 14,
@@ -42,13 +40,13 @@
    "Ryan Miller": "MIA->NE",
    "Odell Beckham Jr.": "NYG->MIN",
    "Craig Reynolds": "WAS->TB",
-   "Marquez Valdes-Scantling": "LAC->DAL",
    "Hayden Rucci": "LAC->PHI",
+   "Marquez Valdes-Scantling": "LAC->DAL",
    "Jaleel McLaughlin": "CLE->LAC",
    "Dameon Pierce": "PHI->CHI",
    "LaJohntay Wester": "BAL->NYG",
-   "Devin Duvernay": "ARI->BAL",
    "Cody White": "LV->MIN",
+   "Devin Duvernay": "ARI->BAL",
    "J.K. Dobbins": "DEN->JAX",
    "Daniel Jones": "IND->ATL"
   },
@@ -78,28 +76,22 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 32,
+   "games": 34,
    "sites": 19,
-   "failed": 2
+   "failed": 0
   },
   "recaps": {
    "graded": 0,
    "published": 57,
    "walk": 192
   },
-  "email_images": 9,
-  "email": {
-   "created": 1,
-   "total": 1,
-   "status": "about_to_send"
-  },
   "games": 15,
   "projected_games": 64,
   "summaries": {
-   "llm": 8,
+   "llm": 5,
    "rule": 0,
    "kept": 1,
-   "cached": 6
+   "cached": 9
   },
   "luck": {
    "turnover_adjusted": true,
