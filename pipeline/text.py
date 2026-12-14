@@ -8,6 +8,13 @@ def ordinal(n):
     return f"{n}{suf}"
 
 
+def nth(r, word, n=None):
+    """'3rd-most', but 'the most in the NFL' for 1st (or 'the most of 40' when n is given)."""
+    if int(r) == 1:
+        return f"the {word} of {n}" if n else f"the {word} in the NFL"
+    return f"{ordinal(r)}-{word}" + (f" of {n}" if n else "")
+
+
 def rank_phrase(r, n):
     """'NFL's best', '3rd-best', '4th-worst', 'NFL's worst'."""
     if r == 1:

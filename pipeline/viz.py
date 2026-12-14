@@ -5,7 +5,7 @@ import pandas as pd
 
 from . import stats as S
 from .clean import GAP_ORDER
-from .text import ordinal, possessive as poss
+from .text import ordinal, possessive as poss, nth
 
 SRC = "NFLVERSE PLAY-BY-PLAY"
 LANES = ("left", "middle", "right")
@@ -121,8 +121,8 @@ def pass_card(T, a, b, M, game):
     r, n = _rkpct(by_def, de)
     where = f"{BAND_NAME[band]} to the {lane}" if lane != "middle" else f"{BAND_NAME[band]} over the middle"
     t1 = f"{A} throws {where} on {round(100 * sh)}% of passes."
-    t2 = (f"{poss(B)} defense allows {round(100 * allowed)}% completions there, {ordinal(r)}-most." if allow > 0 else
-          f"{poss(B)} defense holds it to {round(100 * allowed)}% completions there, {ordinal(n + 1 - r)}-fewest.")
+    t2 = (f"{poss(B)} defense allows {round(100 * allowed)}% completions there, {nth(r, 'most')}." if allow > 0 else
+          f"{poss(B)} defense holds it to {round(100 * allowed)}% completions there, {nth(n + 1 - r, 'fewest')}.")
     mine = att[att["posteam"] == off]
     dots = [{"x": round({"left": -1, "middle": 0, "right": 1}[p.pass_location] * 0.62 + _jit(f"{p.game_id}{p.play_id}", 0.48), 3),
              "y": round(float(p.air_yards), 1), "r": p.res} for p in mine.itertuples()]
@@ -165,8 +165,8 @@ def run_card(T, a, b, M, game):
     by_def = by_def[by_def["size"] >= 8]["mean"]
     r, n = _rkpct(by_def, de)
     t1 = f"{A} runs {GAP_NAME[gp]} on {round(100 * sh)}% of designed runs."
-    t2 = (f"{poss(B)} defense gives up {ypc:.1f} yards per carry there, {ordinal(r)}-most." if allow > 0 else
-          f"{poss(B)} defense allows just {ypc:.1f} yards per carry there, {ordinal(n + 1 - r)}-fewest.")
+    t2 = (f"{poss(B)} defense gives up {ypc:.1f} yards per carry there, {nth(r, 'most')}." if allow > 0 else
+          f"{poss(B)} defense allows just {ypc:.1f} yards per carry there, {nth(n + 1 - r, 'fewest')}.")
     mine = ru[ru["posteam"] == off]
     dots = [{"g": GAP_ORDER.index(p.gap), "x": round(_jit(f"{p.game_id}{p.play_id}", 0.7), 3), "y": float(np.clip(p.yards_gained, -5, 30))}
             for p in mine.itertuples()]

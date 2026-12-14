@@ -5,7 +5,7 @@ from . import stats as S
 from .context import short_name
 from .extras import SRC_NGS
 from .templates_team import SRC_FTN, SRC_PART, SRC_PBP
-from .text import fmt, ordinal, possessive as poss
+from .text import fmt, ordinal, possessive as poss, nth
 
 
 def build_tables(plays, flags, X=None):
@@ -215,7 +215,7 @@ class Cards:
         zm = _z(tm, own)
         rf = S.rank(mz.freq, opp, 1) if mz is not None else None
         l1 = f"{nm} {'shreds' if zm > 0.5 else 'struggles against' if zm < -0.5 else 'is average against'} man coverage."
-        l2 = f"{self.M[opp]['label']} plays man {ordinal(rf)}-most." if rf else ""
+        l2 = f"{self.M[opp]['label']} plays man {nth(rf, 'most')}." if rf else ""
         pts = self._xy(tz, tm, {p for p, _ in pr})
         return self._card(f"qb_man:{own}", ot, abs(zm) * (1 + 0.3 * max(opp_man(ot), 0)), l1, l2,
                           f"Every QB with 40+ attempts vs. man, {self.game['span']}.",
@@ -330,9 +330,9 @@ class Cards:
         rk, _ = self._team_rank("pressure", opp, "def", -1)
         rush_txt = f"{poss(self.M[opp]['label'])} pass rush ranks {ordinal(rk)}." if rk else "Protection has to hold up."
         if z > 0.5:
-            l1, l2 = f"{nm} holds the ball {v:.2f} seconds per throw, {ordinal(r)}-longest of {n}.", rush_txt
+            l1, l2 = f"{nm} holds the ball {v:.2f} seconds per throw, {nth(r, 'longest', n)}.", rush_txt
         elif z < -0.5:
-            l1 = f"{nm} gets the ball out in {v:.2f} seconds, {ordinal(n + 1 - r)}-fastest of {n}."
+            l1 = f"{nm} gets the ball out in {v:.2f} seconds, {nth(n + 1 - r, 'fastest', n)}."
             l2 = f"That blunts {poss(self.M[opp]['label'])} pass rush ({ordinal(rk)})." if rk else "Quick game first."
         else:
             l1, l2 = f"{nm} averages {v:.2f} seconds to throw.", rush_txt
@@ -351,8 +351,8 @@ class Cards:
         nm, v, z, n = self._name(own), float(tab.loc[own, "value_s"]), _z(tab, own), int(tab["value_s"].notna().sum())
         r = _rank(tab, own)
         rp_, _ = self._team_rank("pass_epa", opp, "def", 1)
-        l1 = (f"{nm} throws into tight windows on {fmt(v, 'pct')} of passes, {ordinal(r)}-most of {n}." if z >= 0 else
-              f"{nm} throws into tight windows on just {fmt(v, 'pct')} of passes, {ordinal(n + 1 - r)}-fewest of {n}.")
+        l1 = (f"{nm} throws into tight windows on {fmt(v, 'pct')} of passes, {nth(r, 'most', n)}." if z >= 0 else
+              f"{nm} throws into tight windows on just {fmt(v, 'pct')} of passes, {nth(n + 1 - r, 'fewest', n)}.")
         l2 = f"{poss(self.M[opp]['label'])} pass defense ranks {ordinal(rp_)}." if rp_ else ""
         return self._card(f"qb_aggr:{own}", ot, 0.85 * abs(z), l1, l2, f"Every QB with 100+ attempts ({n}), {self.game['span']}.",
                           self._strip(tab, own, {p for p, _ in pr}, "pct", "TIGHT-WINDOW THROW RATE (AGGRESSIVENESS)"),

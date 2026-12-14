@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from . import stats as S
-from .text import ordinal, possessive as poss
+from .text import ordinal, possessive as poss, nth
 
 SRC = "NFLVERSE PLAY-BY-PLAY"
 ZONES = [(d, s) for d in ("deep", "short") for s in ("left", "middle", "right")]
@@ -98,9 +98,9 @@ def zone_card(X, a, b, M, game):
     r, n = _rk(sh[z], off)
     rd, nd = _rk(df_[z], de)
     share, allowed = float(sh.loc[off, z]), float(df_.loc[de, z])
-    t1 = f"{A} throws {ZNAME[(d, s)]} on {round(100 * share)}% of passes, {ordinal(r)}-most."
-    t2 = (f"{poss(B)} defense allows {allowed:+.2f} EPA per throw there, {ordinal(rd)}-worst." if zd > 0 else
-          f"{poss(B)} defense is {ordinal(nd + 1 - rd)}-best there ({allowed:+.2f} EPA per throw).")
+    t1 = f"{A} throws {ZNAME[(d, s)]} on {round(100 * share)}% of passes, {nth(r, 'most')}."
+    t2 = (f"{poss(B)} defense allows {allowed:+.2f} EPA per throw there, {nth(rd, 'worst')}." if zd > 0 else
+          f"{poss(B)} defense is {nth(nd + 1 - rd, 'best')} there ({allowed:+.2f} EPA per throw).")
     cells = lambda tab, t, lg: [{"zone": f"{dd}|{ss}", "depth": dd, "side": ss, "v": round(float(tab.loc[t, f"{dd}|{ss}"]), 4) if f"{dd}|{ss}" in tab.columns else None,
                                  "lg": round(float(lg.get(f"{dd}|{ss}", np.nan)), 4)} for dd, ss in ZONES]
     return _card(f"zone:{off}", "zones", off if zd > 0 else de, sc, t1, t2,
@@ -135,9 +135,9 @@ def lean_card(X, a, b, M, game):
     run_rank = int((ra < ra[de]).sum() + 1)
     pct = f"{'+' if v >= 0 else '−'}{abs(round(100 * v))}%"
     if zl > 0:
-        t1 = f"{A} throws more than expected in neutral situations ({pct} pass rate over expected), {ordinal(r)}-most."
+        t1 = f"{A} throws more than expected in neutral situations ({pct} pass rate over expected), {nth(r, 'most')}."
     else:
-        t1 = f"{A} leans on the run ({pct} pass rate over expected), {ordinal(r)}-most run-heavy."
+        t1 = f"{A} leans on the run ({pct} pass rate over expected), {nth(r, 'most run-heavy')}."
     if aligned:
         weak, strong, wr, sr = (("the pass", "the run", pass_rank, run_rank) if zsp > 0 else ("the run", "the pass", run_rank, pass_rank))
         t2 = f"{poss(B)} defense is weaker against {weak} ({ordinal(wr)}) than {strong} ({ordinal(sr)})."
@@ -173,8 +173,8 @@ def wr1_card(X, a, b, M, game):
     A, B = M[off]["label"], M[de]["label"]
     r, _ = _rk(d, de, high=zd > 0)
     catch = float(X["wr1_catch"][de])
-    t1 = (f"{poss(B)} defense gives top receivers {d[de]:+.2f} EPA per target more than their average, {ordinal(r)}-worst."
-          if zd > 0 else f"{poss(B)} defense holds top receivers {abs(d[de]):.2f} EPA per target below their average, {ordinal(r)}-best.")
+    t1 = (f"{poss(B)} defense gives top receivers {d[de]:+.2f} EPA per target more than their average, {nth(r, 'worst')}."
+          if zd > 0 else f"{poss(B)} defense holds top receivers {abs(d[de]):.2f} EPA per target below their average, {nth(r, 'best')}.")
     t2 = f"{A} feeds {nm[off]} {round(100 * float(sh[off]))}% of its targets."
     pts = lambda s: [{"team": t, "v": round(float(x), 4)} for t, x in s.dropna().items()]
     return _card(f"wr1:{off}", "wr1", off if zd > 0 else de, sc, t1, t2,
