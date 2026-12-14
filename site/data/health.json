@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-11T08:29Z",
+ "checked": "2026-12-14T06:22Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -40,18 +40,18 @@
    "Ryan Miller": "MIA->NE",
    "Odell Beckham Jr.": "NYG->MIN",
    "Craig Reynolds": "WAS->TB",
-   "Hayden Rucci": "LAC->PHI",
    "Marquez Valdes-Scantling": "LAC->DAL",
+   "Hayden Rucci": "LAC->PHI",
    "Jaleel McLaughlin": "CLE->LAC",
    "Dameon Pierce": "PHI->CHI",
    "LaJohntay Wester": "BAL->NYG",
-   "Cody White": "LV->MIN",
    "Devin Duvernay": "ARI->BAL",
+   "Cody White": "LV->MIN",
    "J.K. Dobbins": "DEN->JAX",
    "Daniel Jones": "IND->ATL"
   },
   "nfl4th": {
-   "plays": 2945
+   "plays": 3136
   },
   "visuals": [
    "att",
@@ -76,8 +76,8 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 34,
-   "sites": 19,
+   "games": 33,
+   "sites": 16,
    "failed": 0
   },
   "recaps": {
@@ -88,10 +88,10 @@
   "games": 15,
   "projected_games": 64,
   "summaries": {
-   "llm": 5,
+   "llm": 1,
    "rule": 0,
-   "kept": 1,
-   "cached": 9
+   "kept": 14,
+   "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
