@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-14T09:00Z",
+ "checked": "2026-12-14T13:52Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -88,10 +88,10 @@
   "games": 15,
   "projected_games": 64,
   "summaries": {
-   "llm": 1,
+   "llm": 0,
    "rule": 0,
    "kept": 14,
-   "cached": 0
+   "cached": 1
   },
   "luck": {
    "turnover_adjusted": true,
