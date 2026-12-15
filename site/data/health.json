@@ -1,11 +1,11 @@
 {
  "status": "ok",
- "checked": "2026-12-14T13:52Z",
+ "checked": "2026-12-15T16:45Z",
  "warnings": [],
  "errors": [],
  "info": {
-  "week": 14,
-  "plays": 23561,
+  "week": 15,
+  "plays": 25420,
   "flags": {
    "ftn": true,
    "pressure": "proxy",
@@ -46,12 +46,10 @@
    "Dameon Pierce": "PHI->CHI",
    "LaJohntay Wester": "BAL->NYG",
    "Devin Duvernay": "ARI->BAL",
-   "Cody White": "LV->MIN",
-   "J.K. Dobbins": "DEN->JAX",
    "Daniel Jones": "IND->ATL"
   },
   "nfl4th": {
-   "plays": 3136
+   "plays": 3155
   },
   "visuals": [
    "att",
@@ -76,37 +74,37 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 33,
-   "sites": 16,
+   "games": 32,
+   "sites": 15,
    "failed": 0
   },
   "recaps": {
-   "graded": 0,
-   "published": 57,
-   "walk": 192
+   "graded": 15,
+   "published": 72,
+   "walk": 207
   },
-  "games": 15,
-  "projected_games": 64,
+  "games": 16,
+  "projected_games": 48,
   "summaries": {
-   "llm": 0,
+   "llm": 16,
    "rule": 0,
-   "kept": 14,
-   "cached": 1
+   "kept": 0,
+   "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
    "fumbles_in_data": true,
    "cv_ll": {
-    "raw": 0.6282,
-    "adjusted": 0.6265
+    "raw": 0.627,
+    "adjusted": 0.6253
    }
   },
   "model": {
    "ran": true,
    "alpha": 0.1,
    "sigma": 12.0,
-   "hfa": 1.68,
-   "n_train": 2754
+   "hfa": 1.69,
+   "n_train": 2769
   }
  }
 }
