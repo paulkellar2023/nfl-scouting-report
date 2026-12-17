@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-17T05:43Z",
+ "checked": "2026-12-17T14:48Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -40,10 +40,11 @@
    "Ryan Miller": "MIA->NE",
    "Odell Beckham Jr.": "NYG->MIN",
    "Craig Reynolds": "WAS->TB",
-   "Marquez Valdes-Scantling": "LAC->DAL",
    "Hayden Rucci": "LAC->PHI",
+   "Marquez Valdes-Scantling": "LAC->DAL",
    "Jaleel McLaughlin": "CLE->LAC",
    "Dameon Pierce": "PHI->CHI",
+   "Jaydon Blue": "PHI->NO",
    "LaJohntay Wester": "BAL->NYG",
    "Devin Duvernay": "ARI->BAL",
    "Daniel Jones": "IND->ATL",
@@ -84,13 +85,19 @@
    "published": 72,
    "walk": 207
   },
+  "email_images": 9,
+  "email": {
+   "created": 1,
+   "total": 1,
+   "status": "about_to_send"
+  },
   "games": 16,
   "projected_games": 48,
   "summaries": {
-   "llm": 16,
+   "llm": 15,
    "rule": 0,
    "kept": 0,
-   "cached": 0
+   "cached": 1
   },
   "luck": {
    "turnover_adjusted": true,
