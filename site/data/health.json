@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-15T16:45Z",
+ "checked": "2026-12-17T05:43Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -46,7 +46,8 @@
    "Dameon Pierce": "PHI->CHI",
    "LaJohntay Wester": "BAL->NYG",
    "Devin Duvernay": "ARI->BAL",
-   "Daniel Jones": "IND->ATL"
+   "Daniel Jones": "IND->ATL",
+   "Gregory Desrosiers": "NYG->LAC"
   },
   "nfl4th": {
    "plays": 3155
@@ -74,12 +75,12 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 32,
-   "sites": 15,
+   "games": 33,
+   "sites": 16,
    "failed": 0
   },
   "recaps": {
-   "graded": 15,
+   "graded": 0,
    "published": 72,
    "walk": 207
   },
