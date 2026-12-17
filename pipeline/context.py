@@ -121,12 +121,43 @@ def retag(df, cur):
     return df
 
 
-def player_context(plays, rosters, sched, target_week):
+def out_players(injuries, rosters, season, week):
+    """{player id or name: reason} for players who should get no card: not active on the roster (injured reserve,
+    PUP, suspended, released), Out or Doubtful on this week's injury report, or Out last week and still on this
+    week's report with no game status yet. Before this week's report is out, last week's Out and Doubtful count."""
+    out = {}
+    if injuries is not None and len(injuries) and {"week", "report_status", "gsis_id"} <= set(injuries.columns):
+        i = injuries[injuries["season"] == season] if "season" in injuries.columns else injuries
+        last = i[i["week"] < week]["week"].max()
+        now = i[i["week"] == week].drop_duplicates("gsis_id", keep="last").set_index("gsis_id")["report_status"]
+        was = i[i["week"] == last].drop_duplicates("gsis_id", keep="last").set_index("gsis_id")["report_status"]
+        if not len(now):  # this week's report is not out yet: keep last week's Out and Doubtful players off the cards
+            out.update({pid: f"{st} in week {last}, no report yet" for pid, st in was.items() if st in ("Out", "Doubtful")})
+        for pid, st in now.items():
+            if st in ("Out", "Doubtful"):
+                out[pid] = st
+            elif (not isinstance(st, str) or not st) and was.get(pid) == "Out":
+                out[pid] = "Out last week, still on the report"
+    if rosters is not None and len(rosters) and {"gsis_id", "status"} <= set(rosters.columns):
+        r = rosters.dropna(subset=["gsis_id"]).drop_duplicates("gsis_id", keep="last")
+        out.update({k: f"roster status {v}" for k, v in zip(r["gsis_id"], r["status"]) if isinstance(v, str) and v != "ACT"})
+        alias = {}
+        for col in ("pfr_id", "full_name"):
+            if col in r.columns:
+                alias.update({a: out[k] for k, a in zip(r["gsis_id"], r[col]) if k in out and isinstance(a, str) and a})
+        out.update(alias)
+    return out
+
+
+def player_context(plays, rosters, sched, target_week, out=None):
     names, heads = {}, {}
     cur = current_teams(rosters)
+    out = out or {}
 
-    def here(df, col):  # drop plays of players who have since left that team
-        return df[df[col].map(cur).fillna(df["posteam"]) == df["posteam"]] if cur else df
+    def here(df, col):  # drop plays of players who have since left that team, and injured players
+        if cur:
+            df = df[df[col].map(cur).fillna(df["posteam"]) == df["posteam"]]
+        return df[~df[col].isin(set(out))] if out else df
     for c_id, c_nm in [("passer_player_id", "passer_player_name"), ("rusher_player_id", "rusher_player_name"),
                        ("receiver_player_id", "receiver_player_name")]:
         s = plays[[c_id, c_nm]].dropna().drop_duplicates(c_id)
@@ -146,7 +177,7 @@ def player_context(plays, rosters, sched, target_week):
     for col_t, col_q in [("home_team", "home_qb_id"), ("away_team", "away_qb_id")]:
         if col_q in tw.columns:
             for t, q in zip(tw[col_t], tw[col_q]):
-                if isinstance(q, str) and q:
+                if isinstance(q, str) and q and q not in out:
                     starters[t] = q
 
     w3 = plays[plays["week"] >= plays["posteam"].map(last_wk) - 2]
@@ -165,7 +196,7 @@ def player_context(plays, rosters, sched, target_week):
     moved = {k: (v, cur[k]) for k, v in p_team.items() if cur.get(k, v) != v}
     p_team.update(cur)
     return {"names": names, "heads": heads, "qb": starters, "rb": lead_rb, "tgt": top_tgt, "team": p_team, "cur": cur,
-            "moved": moved}
+            "moved": moved, "out": out}
 
 
 def short_name(full):

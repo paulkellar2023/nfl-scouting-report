@@ -258,7 +258,19 @@ def main():
     games = reg[reg["week"] == week]
     active = sorted(set(plays["posteam"].dropna()) | set(games["home_team"]) | set(games["away_team"]))
     M = context.team_meta(raw["teams"], active)
-    pctx = context.player_context(plays, raw.get("rosters"), sched, week)
+    out = context.out_players((hist or {}).get("injuries"), raw.get("rosters"), args.season, week)
+    if (hist or {}).get("injuries") is None:
+        health.warn("injuries: no injury report, so injured players can still get cards.")
+    pctx = context.player_context(plays, raw.get("rosters"), sched, week, out)
+    skipped = {}
+    health.info("injury_skips", skipped)  # filled as cards are dropped
+
+    def hurt(c):  # a player card about a player who is injured or not active
+        pid = c["id"].split(":", 1)[-1]
+        if c.get("kind") == "player" and pid in out:
+            skipped[pctx["names"].get(pid, pid)] = out[pid]
+            return True
+        return False
     pctx["flags"] = flags
     pctx["need_heads"] = set()
     X = extras.tables(raw.get("x"), plays, sched, args.season, week)
@@ -421,13 +433,13 @@ def main():
         extra_p = [viz.receiver_card(VZ, a_, h_, M, game, pctx, pc._name, pc._img),
                    viz.pressure_card(VZ, a_, h_, M, game, pctx, pc._name, pc._img, ptabs.get("qb_ttt"),
                                      tpp["pressure"].deff if "pressure" in tpp else None),
-                   viz2.tree_card(V2, a_, h_, M, game, pc._name, pc._img, pctx["cur"])]
-        pool_p = pc.all(a_, h_) + [c for c in extra_p if c]
+                   viz2.tree_card(V2, a_, h_, M, game, pc._name, pc._img, pctx["cur"], out)]
+        pool_p = [c for c in pc.all(a_, h_) + extra_p if c and not hurt(c)]
         vary(pool_p)
         player_cards, player_n = templates_player.select(pool_p, MIN_PLAYER_CARDS, MAX_PLAYER_CARDS, cap=CARD_CAP)
         player_cards, player_n = with_field(player_cards, player_n, [c for c in pool_p if c], FIELD_PLAYER, CARD_CAP)
         player_cards, player_n = fill(player_cards, player_n, FIELD_PLAYER)
-        pool_f = fantasy.Fantasy(ptabs, pctx, M, tpls, game).all(a_, h_)
+        pool_f = [c for c in fantasy.Fantasy(ptabs, pctx, M, tpls, game).all(a_, h_) if c and not hurt(c)]
         vary(pool_f)
         fantasy_cards, fantasy_n = fantasy.select(pool_f)
         note_shown((team_cards, team_n), (player_cards, player_n), (fantasy_cards, fantasy_n))
