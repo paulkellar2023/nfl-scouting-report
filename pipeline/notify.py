@@ -190,8 +190,28 @@ def _team_body(d, team, teams, imgs=None):
     return _wrap(P)
 
 
-def _picks(docs, g):
-    """Games and cards for the extra sections: upsets, chart of the week, fantasy card of the week."""
+def _recent_fantasy(wdir, week, back=4):
+    """Fantasy card ids featured in the newsletters of the last `back` weeks, oldest first."""
+    out = []
+    for w in (range(week - back, week) if isinstance(week, int) else ()):
+        wd = Path(wdir).parent / f"wk{w:02d}"
+        m = wd / "email_sent.json"
+        if not m.exists():
+            continue
+        j = json.loads(m.read_text())
+        if j.get("fotw"):
+            out.append(j["fotw"])
+            continue
+        docs = [json.loads(p.read_text()) for p in sorted(wd.glob("*_*_*_*.json"))]  # older markers: the old rule (top score)
+        fc = [(c["score"], c["id"]) for d in docs for c in d.get("fantasy_cards", [])[:d.get("fantasy_n", 0)] if c.get("score") is not None]
+        if fc:
+            out.append(max(fc)[1])
+    return out
+
+
+def _picks(docs, g, avoid=()):
+    """Games and cards for the extra sections: upsets, chart of the week, fantasy card of the week.
+    avoid: recent fantasy card ids. Their players are skipped, and last week's card type if another is left."""
     ups = []
     for d in docs:
         m = d.get("model") or {}
@@ -206,6 +226,10 @@ def _picks(docs, g):
     ups = sorted([u for u in ups if u[3]["id"] not in shown], key=lambda x: -x[0])
     tc = [(c["score"], c, d) for d in docs if d is not g for c in d.get("team_cards", [])[:d.get("team_n", 0)] if c.get("score") is not None]
     fc = [(c["score"], c, d) for d in docs for c in d.get("fantasy_cards", [])[:d.get("fantasy_n", 0)] if c.get("score") is not None]
+    if avoid:
+        seen = {a.split(":", 1)[-1] for a in avoid}
+        keep = [x for x in fc if x[1]["id"].split(":", 1)[-1] not in seen]
+        fc = [x for x in keep if x[1]["id"].split(":")[0] != avoid[-1].split(":")[0]] or keep or fc
     return ups[:3], (max(tc, key=lambda x: x[0]) if tc else None), (max(fc, key=lambda x: x[0]) if fc else None)
 
 
@@ -231,12 +255,12 @@ def _section(sid, title, parts, href=None):
     return [f'<a id="{sid}" name="{sid}"></a>', _h2(title, href)] + parts + [top]
 
 
-def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record=None):
+def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record=None, avoid=()):
     imgs = imgs or {}
     season = docs[0]["season"] if docs else ""
     g, st, sv = _deep(docs)
     nick = lambda t: teams[t]["nick"]
-    ups, cotw, fotw = _picks(docs, g)
+    ups, cotw, fotw = _picks(docs, g, avoid)
     S = []  # (id, title, parts)
     # At a glance: the model-vs-market cards from the week board, then what is at stake, the surest pick and the coin flip.
     probs = [(max(d["model"]["p_home"], 1 - d["model"]["p_home"]), d) for d in docs if (d.get("model") or {}).get("p_home") is not None]
@@ -369,8 +393,9 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
     bracket, league = read(Path(wdir).parent / "bracket.json"), read(Path(wdir).parent / "league.json")
     record = read(Path(wdir).parent / "record.json")
     g, st, _ = _deep(docs)
+    avoid = _recent_fantasy(wdir, week)
     specs = [dict(x, name="top_" + x["name"].split("_")[-1]) for x in game_specs(g, "top")] if g else []
-    ups, cotw, fotw = _picks(docs, g)
+    ups, cotw, fotw = _picks(docs, g, avoid)
     if docs:
         specs.append({"name": "disagree", "route": f"#/{docs[0]['season']}/{week}", "sel": "section.disagree", "width": 620})
     for name, pick, tab in (("cotw", cotw, "team"), ("fotw", fotw, "fantasy")):
@@ -387,7 +412,7 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
     subject = f"{SITE_TITLE}: Week {week} preview"
     if g:
         subject += f" · {teams[g['away']]['nick']} at {teams[g['home']]['nick']} leads the way"
-    jobs = [(subject, _digest_body(docs, week, teams, bracket, league, imgs, record), "ALL" if EMAIL_PER_TEAM else None)]
+    jobs = [(subject, _digest_body(docs, week, teams, bracket, league, imgs, record, avoid), "ALL" if EMAIL_PER_TEAM else None)]
     if test_to:
         jobs = [("[TEST] " + jobs[0][0], jobs[0][1], None)]
     for d in (docs if EMAIL_PER_TEAM and not test_to else []):
@@ -421,4 +446,4 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
     if ok < len(jobs):
         health.warn(f"email: only {ok}/{len(jobs)} {status}s created (search the log for 'email:')")
     if ok and not test_to:
-        marker.write_text(json.dumps({"week": week, "status": status, "created": ok}))
+        marker.write_text(json.dumps({"week": week, "status": status, "created": ok, "fotw": fotw[1]["id"] if fotw else None}))
