@@ -83,12 +83,15 @@ def _deep(docs):
     return d, t, v
 
 
-def _bubble(league, week, skip):
-    """A random bubble team (25-75% playoff odds), the same pick for every run of the week."""
+def _bubble(league, week, skip, hist=()):
+    """A random bubble team (25-75% playoff odds), the same pick for every run of the week. Not the team of the last
+    newsletter's sankey, if another bubble team is left."""
     import random
 
     pool = sorted(t for t, x in ((league or {}).get("teams") or {}).items()
                   if x.get("outcomes") and 0.25 <= (x.get("p_playoffs") or 0) <= 0.75 and t != skip)
+    last = next((h["bubble"] for h in reversed(hist) if h.get("bubble")), None)
+    pool = [t for t in pool if t != last] or pool
     return random.Random(f"{(league or {}).get('season')}-{week}").choice(pool) if pool else None
 
 
@@ -190,8 +193,9 @@ def _team_body(d, team, teams, imgs=None):
     return _wrap(P)
 
 
-def _recent_fantasy(wdir, week, back=4):
-    """Fantasy card ids featured in the newsletters of the last `back` weeks, oldest first."""
+def _history(wdir, week, back=4):
+    """What the newsletters of the last `back` weeks featured, oldest first: markers with fotw (fantasy card id),
+    fotw_player and bubble (sankey team). Older markers have no fotw: it is rebuilt with the old rule (top score)."""
     out = []
     for w in (range(week - back, week) if isinstance(week, int) else ()):
         wd = Path(wdir).parent / f"wk{w:02d}"
@@ -199,19 +203,18 @@ def _recent_fantasy(wdir, week, back=4):
         if not m.exists():
             continue
         j = json.loads(m.read_text())
-        if j.get("fotw"):
-            out.append(j["fotw"])
-            continue
-        docs = [json.loads(p.read_text()) for p in sorted(wd.glob("*_*_*_*.json"))]  # older markers: the old rule (top score)
-        fc = [(c["score"], c["id"]) for d in docs for c in d.get("fantasy_cards", [])[:d.get("fantasy_n", 0)] if c.get("score") is not None]
-        if fc:
-            out.append(max(fc)[1])
+        if not j.get("fotw"):
+            docs = [json.loads(p.read_text()) for p in sorted(wd.glob("*_*_*_*.json"))]
+            fc = [(c["score"], c["id"], c.get("player")) for d in docs for c in d.get("fantasy_cards", [])[:d.get("fantasy_n", 0)] if c.get("score") is not None]
+            if fc:
+                j["fotw"], j["fotw_player"] = max(fc)[1:]
+        out.append(j)
     return out
 
 
-def _picks(docs, g, avoid=()):
+def _picks(docs, g, hist=()):
     """Games and cards for the extra sections: upsets, chart of the week, fantasy card of the week.
-    avoid: recent fantasy card ids. Their players are skipped, and last week's card type if another is left."""
+    hist: recent newsletters (_history). Their fantasy players are skipped, and last week's card type if another is left."""
     ups = []
     for d in docs:
         m = d.get("model") or {}
@@ -226,10 +229,11 @@ def _picks(docs, g, avoid=()):
     ups = sorted([u for u in ups if u[3]["id"] not in shown], key=lambda x: -x[0])
     tc = [(c["score"], c, d) for d in docs if d is not g for c in d.get("team_cards", [])[:d.get("team_n", 0)] if c.get("score") is not None]
     fc = [(c["score"], c, d) for d in docs for c in d.get("fantasy_cards", [])[:d.get("fantasy_n", 0)] if c.get("score") is not None]
-    if avoid:
-        seen = {a.split(":", 1)[-1] for a in avoid}
-        keep = [x for x in fc if x[1]["id"].split(":", 1)[-1] not in seen]
-        fc = [x for x in keep if x[1]["id"].split(":")[0] != avoid[-1].split(":")[0]] or keep or fc
+    ids = [h["fotw"] for h in hist if h.get("fotw")]
+    if ids:  # match on id and on name: one player can have a gsis id on one card and a pfr id on another
+        seen = {i.split(":", 1)[-1] for i in ids} | {h["fotw_player"] for h in hist if h.get("fotw_player")}
+        keep = [x for x in fc if x[1]["id"].split(":", 1)[-1] not in seen and x[1].get("player") not in seen]
+        fc = [x for x in keep if x[1]["id"].split(":")[0] != ids[-1].split(":")[0]] or keep or fc
     return ups[:3], (max(tc, key=lambda x: x[0]) if tc else None), (max(fc, key=lambda x: x[0]) if fc else None)
 
 
@@ -255,12 +259,12 @@ def _section(sid, title, parts, href=None):
     return [f'<a id="{sid}" name="{sid}"></a>', _h2(title, href)] + parts + [top]
 
 
-def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record=None, avoid=()):
+def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record=None, hist=()):
     imgs = imgs or {}
     season = docs[0]["season"] if docs else ""
     g, st, sv = _deep(docs)
     nick = lambda t: teams[t]["nick"]
-    ups, cotw, fotw = _picks(docs, g, avoid)
+    ups, cotw, fotw = _picks(docs, g, hist)
     S = []  # (id, title, parts)
     # At a glance: the model-vs-market cards from the week board, then what is at stake, the surest pick and the coin flip.
     probs = [(max(d["model"]["p_home"], 1 - d["model"]["p_home"]), d) for d in docs if (d.get("model") or {}).get("p_home") is not None]
@@ -321,7 +325,7 @@ def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record
         if bracket and bracket.get("champion"):
             P.append(_p(f"Model's Super Bowl pick: **{teams[bracket['champion']]['name']}**. [Full bracket]({SITE_URL}#/bracket)"))
         S.append(("playoffs", "Playoff picture", P, f"{SITE_URL}#/bracket"))
-    bt = _bubble(league, week, st)
+    bt = _bubble(league, week, st, hist)
     if bt and "bubble" in imgs:
         S.append(("bubble", f"On the bubble: {teams[bt]['name']}",
                   [_p(f"**{_pct(league['teams'][bt]['p_playoffs'])}** to make the playoffs. How their season ends across 10,000 simulations:"),
@@ -393,9 +397,9 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
     bracket, league = read(Path(wdir).parent / "bracket.json"), read(Path(wdir).parent / "league.json")
     record = read(Path(wdir).parent / "record.json")
     g, st, _ = _deep(docs)
-    avoid = _recent_fantasy(wdir, week)
+    hist = _history(wdir, week)
     specs = [dict(x, name="top_" + x["name"].split("_")[-1]) for x in game_specs(g, "top")] if g else []
-    ups, cotw, fotw = _picks(docs, g, avoid)
+    ups, cotw, fotw = _picks(docs, g, hist)
     if docs:
         specs.append({"name": "disagree", "route": f"#/{docs[0]['season']}/{week}", "sel": "section.disagree", "width": 620})
     for name, pick, tab in (("cotw", cotw, "team"), ("fotw", fotw, "fantasy")):
@@ -403,7 +407,7 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
             specs.append({"name": name, "route": _route(pick[2]), "tab": tab, "sel": "article.card", "text": pick[1]["t1"][:40]})
     if bracket and bracket.get("seeds"):
         specs.append({"name": "seeds", "route": "#/bracket", "sel": ".seed-grid", "width": 700})
-    bt = _bubble(league, week, st)
+    bt = _bubble(league, week, st, hist)
     if bt:
         specs.append({"name": "bubble", "route": f"#/team/{bt}", "sel": "article.card", "text": "End-of-season outcomes"})
     for d in (docs if EMAIL_PER_TEAM else []):
@@ -412,7 +416,7 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
     subject = f"{SITE_TITLE}: Week {week} preview"
     if g:
         subject += f" · {teams[g['away']]['nick']} at {teams[g['home']]['nick']} leads the way"
-    jobs = [(subject, _digest_body(docs, week, teams, bracket, league, imgs, record, avoid), "ALL" if EMAIL_PER_TEAM else None)]
+    jobs = [(subject, _digest_body(docs, week, teams, bracket, league, imgs, record, hist), "ALL" if EMAIL_PER_TEAM else None)]
     if test_to:
         jobs = [("[TEST] " + jobs[0][0], jobs[0][1], None)]
     for d in (docs if EMAIL_PER_TEAM and not test_to else []):
@@ -446,4 +450,5 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
     if ok < len(jobs):
         health.warn(f"email: only {ok}/{len(jobs)} {status}s created (search the log for 'email:')")
     if ok and not test_to:
-        marker.write_text(json.dumps({"week": week, "status": status, "created": ok, "fotw": fotw[1]["id"] if fotw else None}))
+        marker.write_text(json.dumps({"week": week, "status": status, "created": ok, "fotw": fotw[1]["id"] if fotw else None,
+                                      "fotw_player": fotw[1].get("player") if fotw else None, "bubble": bt}))

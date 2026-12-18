@@ -265,10 +265,20 @@ def main():
     skipped = {}
     health.info("injury_skips", skipped)  # filled as cards are dropped
 
-    def hurt(c):  # a player card about a player who is injured or not active
+    ros = raw.get("rosters")
+    rname = {}
+    if ros is not None and "full_name" in ros.columns:
+        for col in ("gsis_id", "pfr_id"):
+            if col in ros.columns:
+                rname.update({k: v for k, v in zip(ros[col], ros["full_name"]) if isinstance(k, str) and isinstance(v, str)})
+
+    def hurt(c):  # a player card about a player who is injured or not active. Also tags the card with the player's name.
         pid = c["id"].split(":", 1)[-1]
-        if c.get("kind") == "player" and pid in out:
-            skipped[pctx["names"].get(pid, pid)] = out[pid]
+        if c.get("kind") != "player":
+            return False
+        c["player"] = pctx["names"].get(pid) or rname.get(pid, pid)
+        if pid in out:
+            skipped[c["player"]] = out[pid]
             return True
         return False
     pctx["flags"] = flags
