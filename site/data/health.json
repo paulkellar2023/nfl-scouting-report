@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-20T19:59Z",
+ "checked": "2026-12-20T23:23Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -18,23 +18,23 @@
    "ftn": true
   },
   "injury_skips": {
-   "Michael Wilson": "roster status RES",
-   "Kendre Miller": "roster status DEV",
-   "Puka Nacua": "roster status RES",
    "A.J. Brown": "roster status RES",
    "Hayden Rucci": "roster status DEV",
+   "Puka Nacua": "roster status RES",
    "Bucky Irving": "roster status INA",
    "Deshaun Watson": "roster status RES",
    "De'Von Achane": "roster status RES",
    "Kimani Vidal": "roster status INA",
    "Theo Wease Jr.": "roster status DEV",
    "Terry McLaurin": "roster status RES",
+   "Michael Wilson": "roster status RES",
    "Tyler Shough": "roster status INA",
    "Jeremiyah Love": "roster status RES",
    "Drake Maye": "Out",
    "Xavier Legette": "roster status RES",
    "Chimere Dike": "roster status RES",
    "Brandin Cooks": "roster status INA",
+   "Kendre Miller": "roster status DEV",
    "Bryce Lance": "roster status INA",
    "Trevor Lawrence": "roster status INA",
    "Jared Wayne": "roster status CUT",
@@ -42,8 +42,7 @@
    "Wan'Dale Robinson": "roster status RES",
    "Quinshon Judkins": "roster status INA",
    "Tucker Kraft": "roster status RES",
-   "Elijah Mitchell": "roster status CUT",
-   "Parker Washington": "Out last week, still on the report"
+   "Elijah Mitchell": "roster status CUT"
   },
   "extras": [
    "box_def",
@@ -105,7 +104,7 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 36,
+   "games": 33,
    "sites": 17,
    "failed": 0
   },
@@ -117,9 +116,9 @@
   "games": 16,
   "projected_games": 48,
   "summaries": {
-   "llm": 5,
+   "llm": 2,
    "rule": 0,
-   "kept": 11,
+   "kept": 14,
    "cached": 0
   },
   "luck": {
@@ -127,7 +126,7 @@
    "fumbles_in_data": true,
    "cv_ll": {
     "raw": 0.627,
-    "adjusted": 0.6253
+    "adjusted": 0.6252
    }
   },
   "model": {
