@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-17T21:09Z",
+ "checked": "2026-12-20T19:59Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -18,26 +18,29 @@
    "ftn": true
   },
   "injury_skips": {
-   "WeasTh00": "roster status DEV",
-   "HolaGe00": "roster status RES",
-   "LegeXa00": "roster status RES",
-   "MoorSk01": "Out last week, still on the report",
-   "Deshaun Watson": "roster status RES",
-   "Tyler Shough": "Out last week, still on the report",
-   "Wan'Dale Robinson": "roster status RES",
-   "DikeCh00": "roster status RES",
-   "Daniel Jones": "roster status DEV",
-   "McLaTe00": "roster status RES",
    "Michael Wilson": "roster status RES",
    "Kendre Miller": "roster status DEV",
    "Puka Nacua": "roster status RES",
    "A.J. Brown": "roster status RES",
-   "RuccHa00": "roster status DEV",
+   "Hayden Rucci": "roster status DEV",
+   "Bucky Irving": "roster status INA",
+   "Deshaun Watson": "roster status RES",
    "De'Von Achane": "roster status RES",
-   "Kimani Vidal": "Out",
+   "Kimani Vidal": "roster status INA",
+   "Theo Wease Jr.": "roster status DEV",
+   "Terry McLaurin": "roster status RES",
+   "Tyler Shough": "roster status INA",
    "Jeremiyah Love": "roster status RES",
-   "WaynJa01": "roster status CUT",
-   "Quinshon Judkins": "Out last week, still on the report",
+   "Drake Maye": "Out",
+   "Xavier Legette": "roster status RES",
+   "Chimere Dike": "roster status RES",
+   "Brandin Cooks": "roster status INA",
+   "Bryce Lance": "roster status INA",
+   "Trevor Lawrence": "roster status INA",
+   "Jared Wayne": "roster status CUT",
+   "Pierre Strong": "roster status DEV",
+   "Wan'Dale Robinson": "roster status RES",
+   "Quinshon Judkins": "roster status INA",
    "Tucker Kraft": "roster status RES",
    "Elijah Mitchell": "roster status CUT",
    "Parker Washington": "Out last week, still on the report"
@@ -71,12 +74,13 @@
    "Dameon Pierce": "PHI->CHI",
    "Jaydon Blue": "PHI->NO",
    "LaJohntay Wester": "BAL->NYG",
+   "Pierre Strong": "GB->PIT",
    "Devin Duvernay": "ARI->BAL",
    "Daniel Jones": "IND->ATL",
    "Gregory Desrosiers": "NYG->LAC"
   },
   "nfl4th": {
-   "plays": 3155
+   "plays": 3196
   },
   "visuals": [
    "att",
@@ -101,8 +105,8 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 33,
-   "sites": 16,
+   "games": 36,
+   "sites": 17,
    "failed": 0
   },
   "recaps": {
@@ -113,10 +117,10 @@
   "games": 16,
   "projected_games": 48,
   "summaries": {
-   "llm": 7,
+   "llm": 5,
    "rule": 0,
-   "kept": 0,
-   "cached": 9
+   "kept": 11,
+   "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
