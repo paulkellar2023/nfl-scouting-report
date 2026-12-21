@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-20T23:23Z",
+ "checked": "2026-12-21T05:18Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -105,7 +105,7 @@
   },
   "weather": {
    "games": 33,
-   "sites": 17,
+   "sites": 18,
    "failed": 0
   },
   "recaps": {
@@ -116,9 +116,9 @@
   "games": 16,
   "projected_games": 48,
   "summaries": {
-   "llm": 2,
+   "llm": 1,
    "rule": 0,
-   "kept": 14,
+   "kept": 15,
    "cached": 0
   },
   "luck": {
@@ -126,7 +126,7 @@
    "fumbles_in_data": true,
    "cv_ll": {
     "raw": 0.627,
-    "adjusted": 0.6252
+    "adjusted": 0.6253
    }
   },
   "model": {
