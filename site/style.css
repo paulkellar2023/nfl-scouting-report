@@ -532,3 +532,10 @@ main { flex: 1; width: 100%; max-width: 1520px; margin: 0 auto; padding: 24px 16
 @keyframes rcDraw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .rc-pop, .rc-grow, .rc-draw { animation: none; stroke-dashoffset: 0; } }
 @media (max-width: 760px) { .rc-fig { padding: 12px 10px 10px; } }
+
+/* eight nav buttons: tighten the bar on laptop widths so FOLLOW stays on the first row */
+@media (min-width: 761px) and (max-width: 1440px) {
+  .pickers { gap: 6px; }
+  .pickers .follow-btn { padding: 9px 10px; letter-spacing: .08em; }
+  .pickers .wide select { min-width: 200px; }
+}

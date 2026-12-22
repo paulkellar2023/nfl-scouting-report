@@ -13,13 +13,15 @@ from .config import LLM_MODEL
 from .summary import _nums
 
 log = logging.getLogger(__name__)
-VERSION = "2"  # bump to rewrite cached recaps after a prompt or template change
+VERSION = "3"  # bump to rewrite cached recaps after a prompt or template change
 MIN_GAMES = 8
 SECTIONS = ("big_picture", "last_week", "worked", "missed", "market", "watch")
 SYSTEM = (
     "You write the weekly season recap for The Drill Down, an NFL analytics site whose model gives a win probability "
     "for every game and is graded against the betting market. Write for fans who know the numbers, in a plain, "
     "honest voice: say clearly when the model is doing badly, and do not oversell small samples.\n"
+    "`verdict` says who leads on winners picked and on Brier score: every claim about who is ahead or behind, the "
+    "headline included, must match it.\n"
     "Return only a JSON object with these keys:\n"
     '"headline": one line, at most 12 words, the main story of the season so far.\n'
     '"dek": one sentence under the headline.\n'
@@ -86,8 +88,14 @@ def facts(record, M, this_week=None, today=None):
     hits = sorted([r for r in rows if r["right"] and r["split"]], key=lambda r: -r["gap"])[:3]
     misses = sorted([r for r in rows if not r["right"]], key=lambda r: -r["model_pct"])[:3]
     cum = pub.get("cum") or []
-    f = {"season": {"year": record["season"], "first_week": weeks[0], "last_week": weeks[-1], **_tally(rows),
-                    "model_brier": _r3((pub.get("model") or {}).get("brier")), "market_brier": _r3((pub.get("market") or {}).get("brier")),
+    t = _tally(rows)
+    mb, kb = _r3((pub.get("model") or {}).get("brier")), _r3((pub.get("market") or {}).get("brier"))
+    lead = lambda a, b, lower=False: "tied" if a == b else ("model" if (a < b if lower else a > b) else "market")
+    f = {"verdict": {"more_winners_picked": lead(t["model_right"], t["market_right"]),
+                     "better_brier_score": None if mb is None or kb is None else lead(mb, kb, lower=True),
+                     "note": "Use these words for who leads. A side that trails has a deficit, not a lead."},
+         "season": {"year": record["season"], "first_week": weeks[0], "last_week": weeks[-1], **t,
+                    "model_brier": mb, "market_brier": kb,
                     "confident_picks_70_pct_plus": len(conf), "confident_right": sum(r["right"] for r in conf)},
          "weekly": weekly,
          "last_week": {"week": weeks[-1], **_tally(last),
