@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-22T23:43Z",
+ "checked": "2026-12-22T23:52Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -106,7 +106,7 @@
    "sites": 18,
    "failed": 0
   },
-  "recap": "cached",
+  "recap": "llm",
   "recaps": {
    "graded": 0,
    "published": 87,
@@ -121,10 +121,10 @@
   "games": 16,
   "projected_games": 32,
   "summaries": {
-   "llm": 0,
+   "llm": 2,
    "rule": 0,
    "kept": 0,
-   "cached": 16
+   "cached": 14
   },
   "luck": {
    "turnover_adjusted": true,
