@@ -1,6 +1,6 @@
 {
  "status": "ok",
- "checked": "2026-12-21T05:18Z",
+ "checked": "2026-12-22T03:50Z",
  "warnings": [],
  "errors": [],
  "info": {
@@ -18,7 +18,6 @@
    "ftn": true
   },
   "injury_skips": {
-   "A.J. Brown": "roster status RES",
    "Hayden Rucci": "roster status DEV",
    "Puka Nacua": "roster status RES",
    "Bucky Irving": "roster status INA",
@@ -30,12 +29,15 @@
    "Michael Wilson": "roster status RES",
    "Tyler Shough": "roster status INA",
    "Jeremiyah Love": "roster status RES",
+   "A.J. Brown": "roster status RES",
    "Drake Maye": "Out",
+   "Tim Patrick": "roster status INA",
    "Xavier Legette": "roster status RES",
    "Chimere Dike": "roster status RES",
    "Brandin Cooks": "roster status INA",
    "Kendre Miller": "roster status DEV",
    "Bryce Lance": "roster status INA",
+   "Jake Ferguson": "roster status INA",
    "Trevor Lawrence": "roster status INA",
    "Jared Wayne": "roster status CUT",
    "Pierre Strong": "roster status DEV",
@@ -79,7 +81,7 @@
    "Gregory Desrosiers": "NYG->LAC"
   },
   "nfl4th": {
-   "plays": 3196
+   "plays": 3392
   },
   "visuals": [
    "att",
@@ -104,7 +106,7 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 33,
+   "games": 32,
    "sites": 18,
    "failed": 0
   },
@@ -116,9 +118,9 @@
   "games": 16,
   "projected_games": 48,
   "summaries": {
-   "llm": 1,
+   "llm": 0,
    "rule": 0,
-   "kept": 15,
+   "kept": 16,
    "cached": 0
   },
   "luck": {
