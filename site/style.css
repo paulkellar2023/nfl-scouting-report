@@ -437,3 +437,34 @@ main { flex: 1; width: 100%; max-width: 1520px; margin: 0 auto; padding: 24px 16
 .tlogo { display: inline-flex; flex: none; border-radius: 50%; transition: transform .15s ease, filter .15s ease; }
 .tlogo:hover, .tlogo:focus-visible { transform: scale(1.08); filter: drop-shadow(0 0 10px rgba(255,255,255,.25)); }
 .tlogo:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+
+/* the season recap (.recap is the per-game recap card) */
+.srecap { max-width: 1120px; margin: 0 auto; }
+.rc-kicker, .rc-teaser span { margin: 8px 0 10px; font-size: 11px; font-weight: 900; letter-spacing: .16em; color: var(--brand); text-transform: uppercase; }
+.srecap h1 { margin: 0 0 10px; font-weight: 900; font-size: clamp(28px, 4.4vw, 46px); line-height: 1.08; letter-spacing: -.01em; }
+.rc-dek { margin: 0 0 26px; color: var(--mute); font-size: clamp(17px, 2vw, 20px); font-weight: 300; line-height: 1.45; }
+.rc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 36px; align-items: start; }
+.rc-body h2 { margin: 30px 0 8px; font-size: 20px; font-weight: 900; }
+.rc-body h2:first-child { margin-top: 0; }
+.rc-body p { margin: 0 0 14px; font-size: 17px; line-height: 1.7; color: #D9D9D6; max-width: 70ch; }
+.rc-side { position: sticky; top: 92px; display: grid; gap: 12px; }
+.rc-side .stat b { font-size: 40px; }
+.rc-side .stat small { color: var(--mute); }
+.rc-more, .rc-note a { color: var(--brand); font-weight: 800; text-decoration: none; }
+.rc-note { margin: 28px 0 0; padding-top: 14px; border-top: 1px solid var(--line); color: var(--dim); font-size: 13px; }
+.rc-teaser { display: grid; gap: 6px; margin: 0 0 18px; padding: 16px 18px; background: var(--panel); border: 1px solid var(--line);
+  border-left: 3px solid var(--brand); border-radius: 14px; text-decoration: none; transition: border-color .2s, transform .2s; }
+.rc-teaser:hover { border-color: var(--brand); transform: translateY(-1px); }
+.rc-teaser span { margin: 0; }
+.rc-teaser b { font-size: 20px; font-weight: 900; }
+.rc-teaser p { margin: 0; color: var(--mute); font-weight: 300; line-height: 1.5; }
+.rc-teaser em { font-style: normal; color: var(--brand); font-weight: 800; font-size: 14px; }
+@media (max-width: 900px) {
+  .rc-grid { grid-template-columns: 1fr; gap: 22px; }
+  .rc-side { position: static; grid-template-columns: 1fr 1fr; gap: 10px; order: -1; }
+  .rc-side .stat { padding: 12px 14px; gap: 6px; }
+  .rc-side .stat b { font-size: 28px; }
+  .rc-side .stat > span { font-size: 10px; letter-spacing: .1em; }
+  .rc-more { grid-column: 1 / -1; }
+  .rc-body p { font-size: 16px; }
+}

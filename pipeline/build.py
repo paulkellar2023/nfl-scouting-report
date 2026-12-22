@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from . import (assets, bracket, clean, context, elo, extras, fantasy, special, tendencies, viz, viz2, weather, feeds, health, league, leverage, model, model_cards, notify,
-               record, share, stats, story, summary, templates_player, templates_team)
+               recap, record, share, stats, story, summary, templates_player, templates_team)
 from .text import agree
 from .config import FILL_VARIETY, VARIETY
 from .config import BUTTONDOWN_USERNAME, EMAIL_PER_TEAM, GOATCOUNTER_CODE, MODEL_FIRST_SEASON, SITE_URL
@@ -661,6 +661,10 @@ def main():
     # ---------- recaps, record, league, share pages ----------
     n_graded = record.grade_weeks(site, args.season, week, sched, plays, tpls, M, synth_run)
     n_pub, n_walk = record.build(site, args.season, week, mmeta, synth_run, E.pre)
+    rsrc = recap.build(site, args.season, week, M, synth_run)
+    health.info("recap", rsrc)
+    if rsrc == "rule" and os.environ.get("ANTHROPIC_API_KEY"):
+        health.warn(f"recap: LLM article failed, template used ({recap.LAST_ERR})")
     league.build(site, args.season, week, plays, sched, tpls, lev_teams, lev_proj, M, pctx["qb"], pctx["names"], synth_run, lev_out)
     for od in ddir.glob("wk*"):
         if od != wdir and od.name[2:].isdigit() and (od / "games.json").exists() \

@@ -1138,6 +1138,7 @@ function board() {
       const side = g.model.p_home > g.model.mkt ? g.home : g.away, pm = side === g.home ? g.model.p_home : 1 - g.model.p_home, pk = side === g.home ? g.model.mkt : 1 - g.model.mkt;
       return `<a class="dis" href="#/${G.season}/${G.week}/${g.id}?tab=model" style="--acc:${T(side).accent}">${logoHTML(side)}<span><b>${esc(T(side).nick)}</b> model ${Math.round(pm * 100)}% · market ${Math.round(pk * 100)}%</span><em>+${Math.round((pm - pk) * 100)}</em></a>`;
     }).join("")}</div></section>` : ""}
+    ${S.recap && S.recap.season === G.season ? `<a class="rc-teaser" href="#/recap"><span>The story so far</span><b>${esc(S.recap.headline)}</b><p>${esc(S.recap.teaser)}</p><em>Read the full recap ›</em></a>` : ""}
     ${proj}<p class="board-note"><b>Click any game</b> for the full matchup: keys to success, Team, Players, Fantasy and Model cards. Edges: offense vs. opposing defense, in z-units. <a href="methods.html#cards">How it works</a>${G.week === "PO" ? ' · <a href="#/bracket">See the bracket</a>' : ""}</p><div class="grid"></div>`;
   const sel = $(".sortby select", app); sel.value = sortBy;
   sel.onchange = () => { try { localStorage.setItem("boardSort", sel.value); } catch (e) { /* storage blocked */ } board(); };
@@ -1378,6 +1379,22 @@ async function recordView() {
   if (r.calib.length) box.appendChild(chartBox("Calibration and past seasons", "When the model says 70%, does the team win about 70% of the time?", calib({ pts: r.calib, seasons: r.backtest }),
     "Walk-forward backtest: each season predicted by a model fit only on earlier seasons."));
 }
+async function recapView() {
+  showLoading("Loading the recap");
+  const R = await getSeason("recap"), s = R.season_stats, app = $("#app");
+  const day = new Date(R.as_of + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const tile = (l, v, sub) => `<div class="stat"><span>${esc(l)}</span><b class="up">${v}</b><small>${esc(sub)}</small></div>`;
+  const lost = s.disagreed - s.model_right_when_disagreed;
+  app.innerHTML = `<article class="srecap"><p class="rc-kicker">The Recap · as of ${esc(day)}</p>
+    <h1>${esc(R.headline)}</h1><p class="rc-dek">${esc(R.dek)}</p>
+    <div class="rc-grid"><div class="rc-body">${R.sections.map(x => `<h2>${esc(x.heading)}</h2>${x.paragraphs.map(p => `<p>${esc(p)}</p>`).join("")}`).join("")}</div>
+    <aside class="rc-side">${tile("Model picked the winner", s.model_right_pct + "%", `${s.model_right} of ${s.games} games, weeks ${s.first_week}-${s.last_week}`)}
+      ${tile("Market picked the winner", s.market_right_pct + "%", `${s.market_right} of ${s.market_games} games`)}
+      ${tile("When they disagreed", `${s.model_right_when_disagreed}-${lost}`, `the model's record in ${s.disagreed} games`)}
+      ${s.model_brier !== null ? tile("Brier, model / market", `${s.model_brier.toFixed(3)} / ${s.market_brier.toFixed(3)}`, "lower is better") : ""}
+      <a class="rc-more" href="#/record">Full track record ›</a></aside></div>
+    <p class="rc-note">${R.src === "llm" ? "Written by an AI model from the site's graded picks. Every number in it is checked against them." : "Written from the site's graded picks."} Counts only published picks: the last version on this site before kickoff. <a href="methods.html#recap">How it is made</a></p></article>`;
+}
 function rankCell(r) {
   if (r === null || r === undefined) return "<td>–</td>";
   const a = Math.pow((33 - r) / 32, 2) * 0.55;
@@ -1494,12 +1511,12 @@ async function route() {
   const parts = path.split("/").filter(Boolean);
   S.pair = null;
   const latest = S.idx.latest;
-  if (["record", "teams", "team", "bracket"].includes(parts[0])) {
+  if (["record", "recap", "teams", "team", "bracket"].includes(parts[0])) {
     try { await loadWeek(latest.season, latest.week); $("#week-select").value = `${latest.season}/${latest.week}`; } catch (e) { /* footer only */ }
     $("#game-select").value = ""; window.scrollTo(0, 0);
     document.querySelectorAll(".navlink").forEach(a => a.classList.toggle("on", a.dataset.nav === (parts[0] === "team" ? "teams" : parts[0])));
     try {
-      if (parts[0] === "record") await recordView(); else if (parts[0] === "bracket") await bracketView(); else if (parts[0] === "teams") await teamsView(params.get("sort")); else await teamView((parts[1] || "").toUpperCase());
+      if (parts[0] === "record") await recordView(); else if (parts[0] === "recap") await recapView(); else if (parts[0] === "bracket") await bracketView(); else if (parts[0] === "teams") await teamsView(params.get("sort")); else await teamView((parts[1] || "").toUpperCase());
     } catch (e) { console.error(e); $("#app").innerHTML = '<p class="empty">Not built yet. It appears after the next weekly run.</p>'; }
     track(); return;
   }
@@ -1510,6 +1527,7 @@ async function route() {
   $("#week-select").value = `${season}/${week}`;
   $("#game-select").value = id;
   window.scrollTo(0, 0);
+  if (!id && S.recap === undefined) S.recap = await getSeason("recap").catch(() => null);
   if (id) await matchup(id, params.get("tab"), params.get("card")); else board();
   track();
 }

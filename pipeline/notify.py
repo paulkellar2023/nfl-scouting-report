@@ -259,7 +259,7 @@ def _section(sid, title, parts, href=None):
     return [f'<a id="{sid}" name="{sid}"></a>', _h2(title, href)] + parts + [top]
 
 
-def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record=None, hist=()):
+def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record=None, hist=(), recap=None):
     imgs = imgs or {}
     season = docs[0]["season"] if docs else ""
     g, st, sv = _deep(docs)
@@ -285,7 +285,12 @@ def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record
     if P:
         S.append(("glance", "At a glance", P, board))
     rc = _report(record, week)
-    if rc:
+    lw = next((x for x in (recap or {}).get("sections", []) if x["key"] == "last_week"), None)
+    if lw and (not rc or recap["last_week"]["week"] >= rc["week"]):  # the recap, unless it is older than the report card
+        P = [_p(f"**{recap['headline']}**", 17), _p(recap["dek"], 15, MUTE)] + [_p(x, 15) for x in lw["paragraphs"]]
+        P.append(_p(f"[Read the full recap]({SITE_URL}#/recap) · [Track record]({SITE_URL}#/record)", 14))
+        S.append(("recap", "The Recap", P, f"{SITE_URL}#/recap"))
+    elif rc:
         P = [box(f"WEEK {rc['week']} PICKS", f"Our model **{rc['model']}-{rc['n'] - rc['model']}** · the market {rc['market']}-{rc['n'] - rc['market']}.")]
         for lab, x in (("BEST CALL", rc["best"]), ("WORST CALL", rc["worst"])):
             if x:
@@ -395,7 +400,7 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
     site = Path(wdir).parents[2]
     read = lambda p: json.loads(p.read_text()) if p.exists() else None
     bracket, league = read(Path(wdir).parent / "bracket.json"), read(Path(wdir).parent / "league.json")
-    record = read(Path(wdir).parent / "record.json")
+    record, recap = read(Path(wdir).parent / "record.json"), read(Path(wdir).parent / "recap.json")
     g, st, _ = _deep(docs)
     hist = _history(wdir, week)
     specs = [dict(x, name="top_" + x["name"].split("_")[-1]) for x in game_specs(g, "top")] if g else []
@@ -416,7 +421,7 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
     subject = f"{SITE_TITLE}: Week {week} preview"
     if g:
         subject += f" · {teams[g['away']]['nick']} at {teams[g['home']]['nick']} leads the way"
-    jobs = [(subject, _digest_body(docs, week, teams, bracket, league, imgs, record, hist), "ALL" if EMAIL_PER_TEAM else None)]
+    jobs = [(subject, _digest_body(docs, week, teams, bracket, league, imgs, record, hist, recap), "ALL" if EMAIL_PER_TEAM else None)]
     if test_to:
         jobs = [("[TEST] " + jobs[0][0], jobs[0][1], None)]
     for d in (docs if EMAIL_PER_TEAM and not test_to else []):

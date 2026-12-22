@@ -79,6 +79,7 @@ Not betting advice. A ridge regression on home margin, then P(home win) = Phi(ma
 - **Fit:** alpha by leave-one-season-out, sigma by log loss. Seasons from `MODEL_FIRST_SEASON`. Completed seasons are cached in `model/cache/` (`features_v2_{raw|lk}_<season>.csv`; bump `FEAT_VER` in `model.py` when features change).
 - **Factor chart:** the model is linear, so each contribution is its exact SHAP value. They sum to the projected margin.
 - **Elo** (`elo.py`): 538-style from final scores since 2015 (K = 20, home field 48, margin multiplier, 1/3 regression to 1505). Shown and graded next to the model and market.
+- **The Recap** (`recap.py`): an LLM-written article on the season so far and last week, from the published picks in `record.json`, with every number checked against the facts and a template fallback. Cached in `recap.json` by a hash of the facts. Home page teaser, `#/recap` page and the newsletter's recap section.
 - **Track record** (`record.py`): published picks, backfilled picks, season walk-forward and past-season backtests, by Brier score and log loss.
 
 ## Data sources
@@ -107,6 +108,7 @@ pipeline/              Python build
   leverage.py          playoff Monte Carlo and projected records
   bracket.py           standings, seeds, projected bracket
   league.py            league table and team pages
+  recap.py             season recap article (site page, home teaser, newsletter)
   record.py            track record and post-game recaps
   context.py           team metadata, colors, matchup color pairs
   share.py             link-preview pages (site/g) and images (site/og)
