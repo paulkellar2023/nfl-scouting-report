@@ -109,6 +109,7 @@ pipeline/              Python build
   bracket.py           standings, seeds, projected bracket
   league.py            league table and team pages
   recap.py             season recap article (site page, home teaser, newsletter)
+  ideas.py             weekly idea scout: GitHub issues plus site/data/ideas.json for the #/scout page
   record.py            track record and post-game recaps
   context.py           team metadata, colors, matchup color pairs
   share.py             link-preview pages (site/g) and images (site/og)

@@ -17,7 +17,9 @@ log = logging.getLogger("pipeline.ideas")
 GH = "https://api.github.com"
 MAX_IDEAS = 5
 LABELS = {"idea": "1D76DB", "accepted": "0E8A16", "declined": "B60205"}
-FEEDS = ["https://www.opensourcefootball.com/index.xml", "https://www.reddit.com/r/NFLstatheads/top/.rss?t=week"]
+FEEDS = ["https://www.opensourcefootball.com/index.xml"]
+REPORT = "site/data/ideas.json"  # the site's Idea scout page reads this; the last KEEP runs are kept
+KEEP = 8
 RELEASE_REPOS = ["nflverse/nflverse-data", "nflverse/nflreadr", "nflverse/nflreadpy", "nflverse/nfl4th"]
 HAVE = ("team EPA per play (pass, rush), success rate, explosive plays, pressure, blitz, coverage shell, play action, "
         "motion, YAC over expected, broken tackles, red zone, third downs, down and distance, target zones, pass/run "
@@ -35,7 +37,8 @@ PROMPT = ("You scout data for an NFL weekly matchup site. Each game page shows c
           "the season, and is at team or player level. Skip anything the site already has. It is fine to pick none.\n"
           "Each idea must also use a chart the site does not publish. Choose the mockup chart type from this list only: "
           "{types}.\n"
-          "Return only a JSON array. Each item: {{\"url\": candidate url, \"name\": short name, \"why\": one sentence on "
+          "Return only a JSON object: {{\"ideas\": [...], \"skipped\": [...]}}. \"skipped\" lists every other candidate as "
+          "{{\"url\": candidate url, \"reason\": a few words on why it is not a card}}. Each item in \"ideas\": {{\"url\": candidate url, \"name\": short name, \"why\": one sentence on "
           "what is new, \"card\": an example card headline, \"access\": how a Python script would load it, "
           "\"data_url\": a direct link to the data file or API if the candidate text shows one, else null, "
           "\"coverage\": what you can tell about seasons, teams and update frequency, \"effort\": \"S\", \"M\" or \"L\", "
@@ -51,24 +54,35 @@ def _gh(method, path, token, **kw):
     return r.json() if r.text else {}
 
 
-def candidates(token, since):
-    out = []
+def candidates(token, since, src=None):
+    """src: a list that gets one {name, ok, n, error} per source, for the report."""
+    out, src = [], src if src is not None else []
+
+    def note(name, n0, err=None):
+        src.append({"name": name, "ok": err is None, "n": len(out) - n0, "error": err})
     for repo in RELEASE_REPOS:
+        n0 = len(out)
         try:
             for rel in _gh("GET", f"/repos/{repo}/releases?per_page=30", token):
                 if (rel.get("published_at") or rel.get("created_at") or "") >= since.isoformat():
                     out.append({"source": f"{repo} release", "title": rel.get("name") or rel.get("tag_name"),
                                 "url": rel["html_url"], "text": (rel.get("body") or "")[:1500]})
+            note(f"{repo} releases", n0)
         except Exception as e:
             log.warning("ideas: %s releases failed: %s", repo, e)
+            note(f"{repo} releases", n0, str(e)[:160])
+    n0 = len(out)
     try:
         q = f"nfl (data OR stats OR analytics) in:name,description,topics pushed:>{since.date()} stars:>=10"
         for it in _gh("GET", "/search/repositories", token, params={"q": q, "sort": "stars", "per_page": 20})["items"]:
             out.append({"source": "GitHub repo", "title": it["full_name"], "url": it["html_url"],
                         "text": (it.get("description") or "")[:400]})
+        note("GitHub repo search", n0)
     except Exception as e:
         log.warning("ideas: repo search failed: %s", e)
+        note("GitHub repo search", n0, str(e)[:160])
     for url in FEEDS:
+        n0 = len(out)
         try:
             r = requests.get(url, timeout=30, headers={"User-Agent": "the-drill-down-ideas/1.0"})
             r.raise_for_status()
@@ -85,8 +99,10 @@ def candidates(token, since):
                 if href:
                     out.append({"source": url.split("/")[2], "title": (f["title"].text if "title" in f else "") or "",
                                 "url": href, "text": " ".join(text.split())[:600]})
+            note(url.split("/")[2], n0)
         except Exception as e:
             log.warning("ideas: feed %s failed: %s", url, e)
+            note(url.split("/")[2], n0, str(e)[:160])
     return out
 
 
@@ -99,9 +115,24 @@ def triage(cands, n=SHORTLIST):
     msg = anthropic.Anthropic().messages.create(model=LLM_MODEL, max_tokens=12000, system=PROMPT.format(n=n, types=types),
                                                 messages=[{"role": "user", "content": json.dumps(cands)}])
     text = "".join(b.text for b in msg.content if b.type == "text")
-    m = re.search(r"\[.*\]", text, re.S)
-    ideas = json.loads(m.group(0)) if m else []
+    triage.error = None
+    try:
+        m = re.search(r"\{.*\}", text, re.S)
+        j = json.loads(m.group(0)) if m else {}
+    except ValueError:  # an old-style bare array, or broken JSON
+        try:
+            a = re.search(r"\[.*\]", text, re.S)
+            j = {"ideas": json.loads(a.group(0))} if a else {}
+        except ValueError as e:
+            j, triage.error = {}, f"the LLM reply was not valid JSON ({e})"[:200]
+    if not isinstance(j, dict):
+        j = {}
+    if not j:
+        triage.error = triage.error or f"no JSON in the LLM reply ({len(text)} characters, stop: {msg.stop_reason})"
+        log.warning("ideas: %s", triage.error)
+    ideas, skipped = j.get("ideas") or [], j.get("skipped") or []
     urls = {c["url"] for c in cands}
+    triage.skipped = [x for x in skipped if isinstance(x, dict) and x.get("url") in urls]
     return [i for i in ideas if isinstance(i, dict) and i.get("url") in urls][:n]  # only real candidate links
 
 
@@ -125,7 +156,9 @@ def coverage(idea, token):
                 return "weekly", f"{len(cur)} file(s) for {season}; newest updated {max(a['updated_at'] for a in fresh)[:10]}"
             if cur:
                 return "stale", f"{season} file(s) exist but none updated in the last 10 days"
-            return "stale", f"no {season} file in this release ({len(rel.get('assets', []))} files in all)"
+            if not rel.get("assets"):  # the lookup found no files at all: cannot tell, so do not drop the idea
+                return "unverified", "the release lists no files, so the data could not be checked"
+            return "stale", f"no {season} file in this release ({len(rel['assets'])} files in all)"
         if m:  # a repo: recent commits and data files that name this season?
             info = _gh("GET", f"/repos/{m.group(1)}", token)
             tree = _gh("GET", f"/repos/{m.group(1)}/git/trees/{info['default_branch']}?recursive=1", token).get("tree", [])
@@ -171,25 +204,45 @@ def main():
             _gh("POST", f"/repos/{repo}/labels", token, json={"name": name, "color": color})
         except requests.HTTPError:
             pass  # already exists
-    seen = set()
+    seen, issues = set(), []
     for state in ("open", "closed"):
         for iss in _gh("GET", f"/repos/{repo}/issues?labels=idea&state={state}&per_page=100", token):
             seen |= set(re.findall(r"https?://\S+", iss.get("body") or ""))
-    cands = list({c["url"]: c for c in candidates(token, since) if c["url"] not in seen}.values())
+            issues.append(iss)
+    src = []
+    found = candidates(token, since, src)
+    cands = list({c["url"]: c for c in found if c["url"] not in seen}.values())
     log.info("ideas: %d new candidates", len(cands))
+    run = {"date": dt.date.today().isoformat(), "days": int(os.environ.get("IDEAS_DAYS", "8")),
+           "url": f"https://github.com/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}" if os.environ.get("GITHUB_RUN_ID") else None,
+           "sources": src, "found": len(found), "new": len(cands), "shortlist": 0, "ideas": [], "skipped": []}
     if not cands:
+        save_report(run, issues)
         return
     from .mockups import NEW_TYPES, render
 
-    ideas = []
-    for i in triage(cands[:80]):
+    ideas, short = [], triage(cands[:80])
+    title = {c["url"]: c["title"] for c in cands}
+    run["shortlist"], run["error"] = len(short), triage.error
+    run["skipped"] = [{"title": title.get(x["url"], x["url"]), "url": x["url"], "reason": str(x.get("reason", ""))[:160]}
+                      for x in getattr(triage, "skipped", [])]
+    log.info("ideas: the LLM shortlisted %d of %d and gave reasons for skipping %d", len(short), min(len(cands), 80), len(run["skipped"]))
+    for i in short:
         i["cov"], i["cov_note"] = coverage(i, token)
+        rec = {k: i.get(k) for k in ("name", "url", "why", "card", "effort", "score")}
+        rec.update(chart=(i.get("mockup") or {}).get("type"), check=i["cov"], check_note=i["cov_note"])
+        run["ideas"].append(rec)
+        i["_rec"] = rec
         if i["cov"] == "stale" or (i.get("mockup") or {}).get("type") not in NEW_TYPES:
+            rec.update(result="dropped", reason=i["cov_note"] if i["cov"] == "stale" else f"chart type {rec['chart']} is not a new type")
             log.info("ideas: dropped %s (%s; mockup %s)", i.get("name"), i["cov_note"], (i.get("mockup") or {}).get("type"))
             continue
         i["rank"] = float(i.get("score", 0) or 0) + (3 if i["cov"] == "weekly" else 0)  # verified weekly data ranks first
         ideas.append(i)
-    ideas = sorted(ideas, key=lambda i: -i["rank"])[:MAX_IDEAS]
+    ideas = sorted(ideas, key=lambda i: -i["rank"])
+    for i in ideas[MAX_IDEAS:]:
+        i["_rec"].update(result="dropped", reason=f"ranked below the top {MAX_IDEAS} this week")
+    ideas = ideas[:MAX_IDEAS]
     stamp = f"{dt.date.today().isoformat()}/{os.environ.get('GITHUB_RUN_ID', 'local')}"  # unique per run
     for k, i in enumerate(ideas):
         img = ""
@@ -207,10 +260,32 @@ def main():
                 f"**Effort:** {i.get('effort', '?')} · **Score:** {i.get('score', '?')}/10\n\n---\n"
                 "Decide: add the label `accepted` or `declined`. Accepted ideas are the queue for new cards. "
                 "Found by the weekly idea scout (LLM triage; check the source before building).")
-        _gh("POST", f"/repos/{repo}/issues", token, json={"title": f"Card idea: {i.get('name', 'untitled')}"[:120],
-                                                          "body": body, "labels": ["idea"]})
+        iss = _gh("POST", f"/repos/{repo}/issues", token, json={"title": f"Card idea: {i.get('name', 'untitled')}"[:120],
+                                                                "body": body, "labels": ["idea"]})
+        i["_rec"].update(result="opened", issue=iss.get("number"), issue_url=iss.get("html_url"))
+        issues.append(iss)
         log.info("ideas: opened %s", i.get("name"))
     log.info("ideas: %d issues opened", len(ideas))
+    save_report(run, issues)
+
+
+def save_report(run, issues, path=REPORT):
+    """Add this run to the site's scout report (newest first, last KEEP runs) with every idea issue's decision."""
+    try:
+        old = json.loads(open(path).read()) if os.path.exists(path) else {}
+    except ValueError:
+        old = {}
+    def status(iss):
+        labs = {lb["name"] for lb in iss.get("labels", [])}
+        return "accepted" if "accepted" in labs else "declined" if "declined" in labs else "closed" if iss.get("state") == "closed" else "waiting"
+    out = {"updated": run["date"], "runs": ([run] + (old.get("runs") or []))[:KEEP],
+           "issues": sorted(({"number": x["number"], "title": (x.get("title") or "").removeprefix("Card idea: "), "url": x.get("html_url"),
+                              "opened": (x.get("created_at") or "")[:10], "status": status(x)} for x in issues if x.get("number")),
+                            key=lambda x: -x["number"])}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        json.dump(out, f, separators=(",", ":"))
+    log.info("ideas: report saved to %s", path)
 
 
 if __name__ == "__main__":

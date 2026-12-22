@@ -68,10 +68,24 @@ def _route(d, tab=None):
     return f"#/{d['season']}/{d['week']}/{d['id']}"
 
 
-def game_specs(d, prefix):
-    """One screenshot per matchup tab: the first card each tab shows."""
+def game_specs(d, prefix, avoid=None):
+    """One screenshot per matchup tab: the first card each tab shows. avoid: player names not to show again; then the
+    Players and Fantasy shots use the first card about another player (or are left out), and the spec names the player."""
     have = {"team": d.get("team_n"), "players": d.get("player_n"), "fantasy": d.get("fantasy_n"), "model": len(d.get("model_cards") or [])}
-    return [{"name": f"{prefix}_{t}", "route": _route(d), "tab": t, "sel": "article.card"} for t, _ in TABS if have.get(t)]
+    out = []
+    for t, _ in TABS:
+        if not have.get(t):
+            continue
+        sp = {"name": f"{prefix}_{t}", "route": _route(d), "tab": t, "sel": "article.card"}
+        if avoid is not None and t in ("players", "fantasy"):
+            cs = (d.get("player_cards") if t == "players" else d.get("fantasy_cards")) or []
+            c = next((c for c in cs[:have[t]] if c.get("player") not in avoid), None)
+            if c is None:
+                continue
+            sp.update(text=c["t1"][:40], player=c.get("player"))
+            avoid = avoid | {c.get("player")}  # Players and Fantasy shots of one game show two different players
+        out.append(sp)
+    return out
 
 
 def _deep(docs):
@@ -230,10 +244,11 @@ def _picks(docs, g, hist=()):
     tc = [(c["score"], c, d) for d in docs if d is not g for c in d.get("team_cards", [])[:d.get("team_n", 0)] if c.get("score") is not None]
     fc = [(c["score"], c, d) for d in docs for c in d.get("fantasy_cards", [])[:d.get("fantasy_n", 0)] if c.get("score") is not None]
     ids = [h["fotw"] for h in hist if h.get("fotw")]
-    if ids:  # match on id and on name: one player can have a gsis id on one card and a pfr id on another
-        seen = {i.split(":", 1)[-1] for i in ids} | {h["fotw_player"] for h in hist if h.get("fotw_player")}
+    last = set((hist[-1].get("players") or []) if hist else [])  # every player the last newsletter showed
+    if ids or last:  # match on id and on name: one player can have a gsis id on one card and a pfr id on another
+        seen = {i.split(":", 1)[-1] for i in ids} | {h["fotw_player"] for h in hist if h.get("fotw_player")} | last
         keep = [x for x in fc if x[1]["id"].split(":", 1)[-1] not in seen and x[1].get("player") not in seen]
-        fc = [x for x in keep if x[1]["id"].split(":")[0] != ids[-1].split(":")[0]] or keep or fc
+        fc = [x for x in keep if not ids or x[1]["id"].split(":")[0] != ids[-1].split(":")[0]] or keep or fc
     return ups[:3], (max(tc, key=lambda x: x[0]) if tc else None), (max(fc, key=lambda x: x[0]) if fc else None)
 
 
@@ -284,12 +299,12 @@ def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record
         P.append(box("COIN FLIP", f"[{nick(flip[1]['away'])} at {nick(flip[1]['home'])}]({_game(flip[1], 'model')}): **{_pct(flip[0])}** for the {nick(fav(flip[1]))}."))
     if P:
         S.append(("glance", "At a glance", P, board))
-    rc = _report(record, week)
+    rc, perf = _report(record, week), None  # the model's own record goes last: readers come for the games
     lw = next((x for x in (recap or {}).get("sections", []) if x["key"] == "last_week"), None)
     if lw and (not rc or recap["last_week"]["week"] >= rc["week"]):  # the recap, unless it is older than the report card
         P = [_p(f"**{recap['headline']}**", 17), _p(recap["dek"], 15, MUTE)] + [_p(x, 15) for x in lw["paragraphs"]]
         P.append(_p(f"[Read the full recap]({SITE_URL}#/recap) · [Track record]({SITE_URL}#/record)", 14))
-        S.append(("recap", "The Recap", P, f"{SITE_URL}#/recap"))
+        perf = ("recap", "The Recap", P, f"{SITE_URL}#/recap")
     elif rc:
         P = [box(f"WEEK {rc['week']} PICKS", f"Our model **{rc['model']}-{rc['n'] - rc['model']}** · the market {rc['market']}-{rc['n'] - rc['market']}.")]
         for lab, x in (("BEST CALL", rc["best"]), ("WORST CALL", rc["worst"])):
@@ -299,7 +314,7 @@ def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record
                          + (f" when the market had them at {_pct(x['pm'] if side == x['home'] else 1 - x['pm'])}" if x.get("pm") is not None else "")
                          + f". Final: {nick(x['away'])} {x['final'][x['away']]}, {nick(x['home'])} {x['final'][x['home']]}."))
         P.append(_p(f"[Full track record]({SITE_URL}#/record)", 14))
-        S.append(("report", "Last week's report card", P, f"{SITE_URL}#/record"))
+        perf = ("report", "Last week's report card", P, f"{SITE_URL}#/record")
     if g:
         P = [_matchup(teams, g, True), _p(f"{g['kickoff']} · {_odds(g, teams)}", 14, MUTE)]
         if g.get("summary"):
@@ -349,6 +364,8 @@ def _digest_body(docs, week, teams, bracket=None, league=None, imgs=None, record
                      f'{_p(links, 13).replace("margin:0 0 12px", "margin:0")}</div>')
         P.append(_p(f"[Open the week board]({SITE_URL}#/{season}/{week})"))
         S.append(("slate", "The rest of the slate", P, board))
+    if perf:
+        S.append(perf)
     facts = {"week": week, "most_at_stake": st and {"team": teams[st]["name"], "playoff_odds_swing_percentage_points": round(100 * sv)},
              "upsets": [{"team": nick(u[2]), "model_pct": round(100 * u[0]), "market_pct": round(100 * u[1])} for u in ups] or None,
              "game_of_the_week": g and f"{nick(g['away'])} at {nick(g['home'])}"}
@@ -403,8 +420,11 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
     record, recap = read(Path(wdir).parent / "record.json"), read(Path(wdir).parent / "recap.json")
     g, st, _ = _deep(docs)
     hist = _history(wdir, week)
-    specs = [dict(x, name="top_" + x["name"].split("_")[-1]) for x in game_specs(g, "top")] if g else []
     ups, cotw, fotw = _picks(docs, g, hist)
+    fp = fotw[1].get("player") if fotw else None
+    shown = (set(hist[-1].get("players") or []) | {hist[-1].get("fotw_player")}) if hist else set()
+    specs = [dict(x, name="top_" + x["name"].split("_")[-1]) for x in game_specs(g, "top", (shown | {fp}) - {None})] if g else []
+    players = [p for p in [fp] + [x.get("player") for x in specs] if p]  # recorded in the marker for next week
     if docs:
         specs.append({"name": "disagree", "route": f"#/{docs[0]['season']}/{week}", "sel": "section.disagree", "width": 620})
     for name, pick, tab in (("cotw", cotw, "team"), ("fotw", fotw, "fantasy")):
@@ -456,4 +476,5 @@ def send_week(wdir, teams, ordered_ids, week, test_to=None, force=False):
         health.warn(f"email: only {ok}/{len(jobs)} {status}s created (search the log for 'email:')")
     if ok and not test_to:
         marker.write_text(json.dumps({"week": week, "status": status, "created": ok, "fotw": fotw[1]["id"] if fotw else None,
-                                      "fotw_player": fotw[1].get("player") if fotw else None, "bubble": bt}))
+                                      "fotw_player": fotw[1].get("player") if fotw else None, "bubble": bt,
+                                      "players": players}))

@@ -13,7 +13,7 @@ from .config import LLM_MODEL
 from .summary import _nums
 
 log = logging.getLogger(__name__)
-VERSION = "1"  # bump to rewrite cached recaps after a prompt or template change
+VERSION = "2"  # bump to rewrite cached recaps after a prompt or template change
 MIN_GAMES = 8
 SECTIONS = ("big_picture", "last_week", "worked", "missed", "market", "watch")
 SYSTEM = (
@@ -30,8 +30,9 @@ SYSTEM = (
     "and worst miss. worked: the calls in `hits`. missed: the calls in `misses`. market: model vs market, from "
     "`season` (disagreements, Brier scores) and `trend`. watch: this week's biggest splits from the market in "
     "`this_week`; if it is empty, what the next weeks will show.\n"
-    "Rules: use only facts and numbers from the JSON, written exactly as given (percentages as whole numbers with a "
-    "percent sign). Team names as given. Never mention the JSON, missing data or 'the data'. No betting advice, no "
+    "Rules: use only facts and numbers from the JSON, written exactly as given. This holds for numbers written as words "
+    "too: never count weeks, games or teams yourself. Say nothing about weeks after `this_week`, and draw no conclusion "
+    "the numbers do not show directly. Percentages as whole numbers with a percent sign. Team names as given. Never mention the JSON, missing data or 'the data'. No betting advice, no "
     "hype words, no em dashes. Each paragraph 2 to 4 sentences. 350 to 650 words in all."
 )
 LAST_ERR = None
@@ -113,6 +114,56 @@ def splits(games_json, M, k=2):
         out.append({"game": f"{M[g['away']]['name']} at {M[g['home']]['name']}", "model_likes": M[side]["name"],
                     "model_pct": round(100 * p), "market_pct": round(100 * q), "gap_points": round(100 * (p - q))})
     return sorted(out, key=lambda x: -x["gap_points"])[:k]
+
+
+def charts(record, games_json=None):
+    """Chart data for each section, rebuilt every run from the graded picks (abbreviations, probabilities 0-100)."""
+    gs = sorted([g for g in ((record or {}).get("published") or {}).get("games", []) if g.get("y") is not None and g.get("p") is not None],
+                key=lambda g: (g["week"], g["id"]))
+    if not gs:
+        return {}
+    win = lambda g: g["home"] if g["y"] == 1 else g["away"]
+    for_ = lambda g, q, t: round(100 * (q if t == g["home"] else 1 - q))
+    mok = lambda g: (g["p"] >= 0.5) == (g["y"] == 1)
+    kok = lambda g: None if g.get("pm") is None else (g["pm"] >= 0.5) == (g["y"] == 1)
+    lab = lambda g: f"{g['away']} at {g['home']}"
+    score = lambda g: f"{win(g)} {g['final'][win(g)]}-{g['final'][g['home'] if win(g) == g['away'] else g['away']]}"
+
+    def cat(g):
+        a, b = mok(g), kok(g)
+        return "both" if a and b else "model" if a else "market" if b else "none"
+    weeks = sorted({g["week"] for g in gs})
+    last = [g for g in gs if g["week"] == weeks[-1] and g.get("pm") is not None]
+    pick = lambda g: g["home"] if g["p"] >= 0.5 else g["away"]
+
+    def call(g):
+        t = pick(g)
+        return {"label": lab(g), "team": t, "week": g["week"], "model": for_(g, g["p"], t),
+                "market": None if g.get("pm") is None else for_(g, g["pm"], t), "right": mok(g), "final": score(g)}
+    split = [g for g in gs if g.get("pm") is not None and (g["p"] >= 0.5) != (g["pm"] >= 0.5)]
+    run, edge = [], 0
+    for g in gs:
+        if g.get("pm") is None:
+            continue
+        edge += int(mok(g)) - int(kok(g))
+        run.append({"week": g["week"], "edge": edge})
+    out = {"big_picture": {"type": "waffle", "weeks": [{"week": w, "games": [{"c": cat(g), "t": f"{lab(g)}: {score(g)}"} for g in gs if g["week"] == w]} for w in weeks]},
+           "last_week": {"type": "dumbbell", "week": weeks[-1], "rows": sorted(
+               [{"label": lab(g), "team": win(g), "model": for_(g, g["p"], win(g)), "market": for_(g, g["pm"], win(g)), "final": score(g)} for g in last],
+               key=lambda r: r["model"] - r["market"], reverse=True)},
+           "worked": {"type": "calls", "rows": [call(g) for g in sorted([g for g in split if mok(g)], key=lambda g: -abs(g["p"] - g["pm"]))[:5]]},
+           "missed": {"type": "calls", "rows": [call(g) for g in sorted([g for g in gs if not mok(g)], key=lambda g: -abs(g["p"] - 0.5))[:5]]},
+           "market": {"type": "race", "weeks": weeks, "pts": run}}
+    rows = []
+    for g in (games_json or {}).get("games", []):
+        m = g.get("model") or {}
+        if g.get("final") or m.get("p_home") is None or m.get("mkt") is None:
+            continue
+        t = g["home"] if m["p_home"] > m["mkt"] else g["away"]
+        rows.append({"label": f"{g['away']} at {g['home']}", "team": t, "model": for_(g, m["p_home"], t), "market": for_(g, m["mkt"], t)})
+    if rows:
+        out["watch"] = {"type": "arrows", "week": games_json.get("week"), "rows": sorted(rows, key=lambda r: r["market"] - r["model"])[:6]}
+    return out
 
 
 def fallback(f):
@@ -198,16 +249,20 @@ def build(site, season, week, M, synthetic):
     if not rp.exists():
         return None
     gj = base / f"wk{week:02d}" / "games.json" if isinstance(week, int) else None
-    f = facts(json.loads(rp.read_text()), M, splits(json.loads(gj.read_text()), M) if gj and gj.exists() else None)
+    rec, board = json.loads(rp.read_text()), (json.loads(gj.read_text()) if gj and gj.exists() else None)
+    f = facts(rec, M, splits(board, M) if board else None)
     if f is None:
         return None
     h = hashlib.sha1((VERSION + json.dumps({k: v for k, v in f.items() if k != "as_of"}, sort_keys=True)).encode()).hexdigest()[:12]
     out = base / "recap.json"
     old = json.loads(out.read_text()) if out.exists() else {}
+    ch = charts(rec, board)  # charts change every run (this week's lines move), the article only with the facts
     if old.get("hash") == h and old.get("src") == "llm":
+        old["charts"] = ch
+        out.write_text(json.dumps(old, separators=(",", ":")))
         return "cached"
     a, src = write(f)
     out.write_text(json.dumps({"season": season, "as_of": f["as_of"], "hash": h, "src": src, "season_stats": f["season"],
-                               "last_week": {k: f["last_week"][k] for k in ("week", "games", "model_right", "market_right", "market_games")}, **a},
-                              separators=(",", ":")))
+                               "last_week": {k: f["last_week"][k] for k in ("week", "games", "model_right", "market_right", "market_games")},
+                               **a, "charts": ch}, separators=(",", ":")))
     return src

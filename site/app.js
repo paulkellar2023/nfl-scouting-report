@@ -1379,6 +1379,69 @@ async function recordView() {
   if (r.calib.length) box.appendChild(chartBox("Calibration and past seasons", "When the model says 70%, does the team win about 70% of the time?", calib({ pts: r.calib, seasons: r.backtest }),
     "Walk-forward backtest: each season predicted by a model fit only on earlier seasons."));
 }
+// Recap charts: model is orange, market is blue. Each draws in on load.
+const RC = { model: "#FB4F14", market: "#4FA3F7", both: "#6E6E75", none: "#2A2A2E", ink: "#F3F3F1", mute: "#9B9BA1", line: "#24242A" };
+const rcNarrow = () => window.innerWidth < 600;  // phones get a narrower drawing so the labels stay readable
+function rcLegend(items) { return `<div class="rc-legend">${items.map(([c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join("")}</div>`; }
+function rcFig(title, note, svg, legend) { return `<figure class="rc-fig"><figcaption><b>${esc(title)}</b>${note ? `<small>${esc(note)}</small>` : ""}</figcaption>${svg}${legend || ""}</figure>`; }
+function rcWaffle(c) {
+  const nw = rcNarrow(), s = nw ? 14 : 18, g = nw ? 3 : 4, lw = 44, n = Math.max(...c.weeks.map(w => w.games.length)), W = lw + n * (s + g) + (nw ? 52 : 92), H = c.weeks.length * (s + 10) + 4;
+  const rows = c.weeks.map((w, i) => { const y = i * (s + 10), m = w.games.filter(x => x.c === "both" || x.c === "model").length, k = w.games.filter(x => x.c === "both" || x.c === "market").length;
+    return `<text x="0" y="${y + 13}" class="rc-t">WK ${w.week}</text>` + w.games.map((x, j) => `<rect class="rc-pop" style="animation-delay:${(i * 6 + j) * 18}ms" x="${lw + j * (s + g)}" y="${y}" width="${s}" height="${s}" rx="4" fill="${RC[x.c]}" ${x.c === "none" ? `stroke="#3A3A40"` : ""}><title>${esc(x.t)}</title></rect>`).join("")
+      + `<text x="${W}" y="${y + 13}" text-anchor="end" class="rc-t"><tspan fill="${m > k ? RC.model : RC.mute}">${m}</tspan> \u00b7 <tspan fill="${k > m ? RC.market : RC.mute}">${k}</tspan></text>`; }).join("");
+  return rcFig("Every graded game, week by week", "One square per game. Right: winners picked, model \u00b7 market.", `<svg class="rc-svg" viewBox="0 0 ${W} ${H}">${rows}</svg>`,
+    rcLegend([[RC.both, "Both right"], [RC.model, "Only the model right"], [RC.market, "Only the market right"], [RC.none, "Both wrong"]]));
+}
+function rcDumb(rows, title, note, right) {
+  const nw = rcNarrow(), lw = nw ? 84 : 132, rw = nw ? 74 : 78, W = nw ? 380 : 640, x = v => lw + (W - lw - rw) * v / 100, rh = 26, H = rows.length * rh + 24;
+  const body = rows.map((r, i) => { const y = i * rh + 14, lo = Math.min(r.model, r.market ?? r.model), hi = Math.max(r.model, r.market ?? r.model), col = (r.market === null || r.market === undefined || r.model >= r.market) ? RC.model : RC.market;
+    return `<text x="0" y="${y + 4}" class="rc-t">${esc(r.label)}</text>
+      <line x1="${x(lo)}" x2="${x(hi)}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="4" stroke-linecap="round" class="rc-grow" style="animation-delay:${i * 60}ms;transform-origin:${x(lo)}px ${y}px"/>
+      ${r.market === null || r.market === undefined ? "" : `<circle cx="${x(r.market)}" cy="${y}" r="6" fill="${RC.market}" class="rc-pop" style="animation-delay:${i * 60 + 120}ms"><title>Market ${r.market}%</title></circle>`}
+      <circle cx="${x(r.model)}" cy="${y}" r="6" fill="${RC.model}" class="rc-pop" style="animation-delay:${i * 60 + 200}ms"><title>Model ${r.model}%</title></circle>
+      <text x="${W}" y="${y + 4}" text-anchor="end" class="rc-t">${right(r)}</text>`; }).join("");
+  const axis = [0, 50, 100].map(v => `<line x1="${x(v)}" x2="${x(v)}" y1="2" y2="${H - 16}" stroke="${RC.line}" ${v === 50 ? 'stroke-dasharray="3 4"' : ""}/><text x="${x(v)}" y="${H - 2}" text-anchor="middle" class="rc-t">${v}%</text>`).join("");
+  return rcFig(title, note, `<svg class="rc-svg" viewBox="0 0 ${W} ${H}">${axis}${body}</svg>`, rcLegend([[RC.model, "Model"], [RC.market, "Market"]]));
+}
+function rcRace(c) {
+  const W = rcNarrow() ? 380 : 640, H = 210, pad = 30, n = c.pts.length, ex = c.pts.map(p => p.edge), lo = Math.min(0, ...ex) - 1, hi = Math.max(0, ...ex) + 1;
+  const x = i => pad + (W - pad - 10) * i / Math.max(1, n - 1), y = v => 12 + (H - 40) * (hi - v) / (hi - lo);
+  const bands = c.weeks.map((w, k) => { const idx = c.pts.map((p, i) => p.week === w ? i : -1).filter(i => i >= 0); if (!idx.length) return "";
+    const a = x(idx[0]), b = x(idx[idx.length - 1]); return `${k % 2 ? "" : `<rect x="${a - 3}" y="8" width="${b - a + 6}" height="${H - 36}" fill="#141418"/>`}<text x="${(a + b) / 2}" y="${H - 8}" text-anchor="middle" class="rc-t">WK ${w}</text>`; }).join("");
+  let d = `M${x(0)},${y(c.pts[0].edge)}`; c.pts.forEach((p, i) => { if (i) d += `H${x(i)}V${y(p.edge)}`; });
+  const last = c.pts[n - 1].edge, col = last >= 0 ? RC.model : RC.market;
+  const area = `${d}V${y(0)}H${x(0)}Z`;
+  return rcFig("The running score", "Each step: a game only one side picked right. Up for the model, down for the market.",
+    `<svg class="rc-svg" viewBox="0 0 ${W} ${H}">${bands}<line x1="${pad}" x2="${W - 10}" y1="${y(0)}" y2="${y(0)}" stroke="#3A3A40" stroke-dasharray="3 4"/>
+      <text x="${pad - 6}" y="${y(0) + 4}" text-anchor="end" class="rc-t">0</text>
+      <clipPath id="rc-up"><rect x="0" y="0" width="${W}" height="${y(0)}"/></clipPath><clipPath id="rc-dn"><rect x="0" y="${y(0)}" width="${W}" height="${H}"/></clipPath>
+      <path d="${area}" fill="${RC.model}" opacity=".18" clip-path="url(#rc-up)"/><path d="${area}" fill="${RC.market}" opacity=".18" clip-path="url(#rc-dn)"/>
+      <path d="${d}" fill="none" stroke="${RC.ink}" stroke-width="2" class="rc-draw" pathLength="1"/>
+      <circle cx="${x(n - 1)}" cy="${y(last)}" r="5" fill="${col}"/><text x="${x(n - 1) - 8}" y="${y(last) - 10}" text-anchor="end" class="rc-big" fill="${col}">${last > 0 ? "+" : ""}${last}</text></svg>`,
+    rcLegend([[RC.model, "Model ahead"], [RC.market, "Market ahead"]]));
+}
+function rcArrows(c) {
+  const nw = rcNarrow(), lw = nw ? 84 : 132, W = nw ? 380 : 640, rw = nw ? 60 : 70, x = v => lw + (W - lw - rw) * v / 100, rh = 28, H = c.rows.length * rh + 24;
+  const body = c.rows.map((r, i) => { const y = i * rh + 14, a = x(r.market), b = x(r.model), dir = b > a ? -1 : 1;
+    return `<text x="0" y="${y + 4}" class="rc-t">${esc(r.label)}</text><circle cx="${a}" cy="${y}" r="5" fill="${RC.market}"/>
+      <line x1="${a}" x2="${b + dir * 7}" y1="${y}" y2="${y}" stroke="${RC.model}" stroke-width="3" class="rc-grow" style="animation-delay:${i * 80}ms;transform-origin:${a}px ${y}px"/>
+      <path d="M${b},${y}l${dir * 9},-6v12z" fill="${RC.model}" class="rc-pop" style="animation-delay:${i * 80 + 300}ms"/>
+      <text x="${W}" y="${y + 4}" text-anchor="end" class="rc-t"><tspan fill="${RC.ink}">${esc(r.team)}</tspan> ${r.model - r.market > 0 ? "+" : ""}${r.model - r.market}</text>`; }).join("");
+  const axis = [0, 50, 100].map(v => `<line x1="${x(v)}" x2="${x(v)}" y1="2" y2="${H - 16}" stroke="${RC.line}" ${v === 50 ? 'stroke-dasharray="3 4"' : ""}/><text x="${x(v)}" y="${H - 2}" text-anchor="middle" class="rc-t">${v}%</text>`).join("");
+  return rcFig(`Week ${c.week}: where the model moves off the market`, "Arrow from the market's win chance to the model's, for the team the model likes more.",
+    `<svg class="rc-svg" viewBox="0 0 ${W} ${H}">${axis}${body}</svg>`, rcLegend([[RC.market, "Market"], [RC.model, "Model"]]));
+}
+function rcChart(c) {
+  if (!c) return "";
+  try {
+    if (c.type === "waffle") return rcWaffle(c);
+    if (c.type === "race" && c.pts.length > 1) return rcRace(c);
+    if (c.type === "arrows" && c.rows.length) return rcArrows(c);
+    if (c.type === "dumbbell" && c.rows.length) return rcDumb(c.rows, `Week ${c.week}: the chance each side gave the winner`, "Sorted from the model's best calls to its worst. Line color: whoever was closer.", r => `${esc(r.final)}`);
+    if (c.type === "calls" && c.rows.length) return rcDumb(c.rows.map(r => ({ ...r, label: `WK ${r.week} ${r.team}` })), c.rows[0].right ? "Its best calls against the market" : "Its most confident misses", "Win chance each side gave the model's pick.", r => `${esc(r.final)} ${r.right ? "\u2713" : "\u2717"}`);
+  } catch (e) { console.error(e); }
+  return "";
+}
 async function recapView() {
   showLoading("Loading the recap");
   const R = await getSeason("recap"), s = R.season_stats, app = $("#app");
@@ -1387,13 +1450,44 @@ async function recapView() {
   const lost = s.disagreed - s.model_right_when_disagreed;
   app.innerHTML = `<article class="srecap"><p class="rc-kicker">The Recap · as of ${esc(day)}</p>
     <h1>${esc(R.headline)}</h1><p class="rc-dek">${esc(R.dek)}</p>
-    <div class="rc-grid"><div class="rc-body">${R.sections.map(x => `<h2>${esc(x.heading)}</h2>${x.paragraphs.map(p => `<p>${esc(p)}</p>`).join("")}`).join("")}</div>
+    <div class="rc-grid"><div class="rc-body">${R.sections.map(x => `<h2>${esc(x.heading)}</h2>${x.paragraphs.map(p => `<p>${esc(p)}</p>`).join("")}${rcChart((R.charts || {})[x.key])}`).join("")}</div>
     <aside class="rc-side">${tile("Model picked the winner", s.model_right_pct + "%", `${s.model_right} of ${s.games} games, weeks ${s.first_week}-${s.last_week}`)}
       ${tile("Market picked the winner", s.market_right_pct + "%", `${s.market_right} of ${s.market_games} games`)}
       ${tile("When they disagreed", `${s.model_right_when_disagreed}-${lost}`, `the model's record in ${s.disagreed} games`)}
       ${s.model_brier !== null ? tile("Brier, model / market", `${s.model_brier.toFixed(3)} / ${s.market_brier.toFixed(3)}`, "lower is better") : ""}
       <a class="rc-more" href="#/record">Full track record ›</a></aside></div>
     <p class="rc-note">${R.src === "llm" ? "Written by an AI model from the site's graded picks. Every number in it is checked against them." : "Written from the site's graded picks."} Counts only published picks: the last version on this site before kickoff. <a href="methods.html#recap">How it is made</a></p></article>`;
+}
+async function scoutView() {
+  showLoading("Loading the idea scout");
+  const D = await getJSON("data/ideas.json"), app = $("#app"), runs = D.runs || [];
+  const day = d => new Date(d + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const st = Object.fromEntries((D.issues || []).map(x => [x.number, x.status]));
+  const chip = s => `<span class="sc-chip ${s}">${{ accepted: "ACCEPTED", declined: "DECLINED", waiting: "WAITING ON PK", closed: "CLOSED" }[s] || esc(s)}</span>`;
+  const check = c => `<span class="sc-chip ${c === "weekly" ? "accepted" : c === "stale" ? "declined" : "waiting"}">${{ weekly: "DATA UPDATES WEEKLY", stale: "DATA STALE", unverified: "DATA NOT VERIFIED" }[c] || esc(c)}</span>`;
+  const passed = r => (r.ideas || []).filter(i => i.result === "opened").length;
+  const funnel = r => [["Sources", `${r.sources.filter(s => s.ok).length}/${r.sources.length}`, "answered"], ["Links found", r.found, `last ${r.days} days`],
+    ["New", r.new, "not seen before"], ["Shortlisted", r.shortlist, "by the AI"], ["Issues opened", passed(r), "passed the data check"]]
+    .map(([l, v, s], i) => `<div class="sc-step" style="animation-delay:${i * 70}ms"><em>${l}</em><b>${v}</b><small>${s}</small></div>`).join('<i class="sc-arrow">\u203a</i>');
+  const idea = i => `<div class="sc-idea ${i.result}"><div class="sc-idea-top"><a href="${esc(i.url)}" target="_blank" rel="noopener"><b>${esc(i.name)}</b></a>
+      ${i.result === "opened" ? (i.issue_url ? `<a href="${esc(i.issue_url)}" target="_blank" rel="noopener">#${i.issue}</a> ${chip(st[i.issue] || "waiting")}` : "") : '<span class="sc-chip declined">DROPPED</span>'}</div>
+    ${i.why ? `<p>${esc(i.why)}</p>` : ""}${i.card ? `<p class="sc-card">\u201c${esc(i.card)}\u201d</p>` : ""}
+    <div class="sc-meta">${check(i.check)}<span>${esc(i.check_note)}</span></div>
+    <div class="sc-meta"><span>Chart: ${esc(i.chart || "none")}</span><span>Score ${esc(i.score ?? "?")}/10</span><span>Effort ${esc(i.effort || "?")}</span></div>
+    ${i.result === "dropped" ? `<p class="sc-why">Dropped: ${esc(i.reason)}</p>` : ""}</div>`;
+  const run = r => `<section class="sc-run">
+    ${r.error ? `<p class="sc-err">The AI step failed: ${esc(r.error)}</p>` : ""}
+    <div class="sc-funnel">${funnel(r)}</div>
+    <div class="sc-src">${r.sources.map(s => `<span class="${s.ok ? "" : "bad"}" title="${esc(s.error || "")}">${esc(s.name)} \u00b7 ${s.ok ? s.n + " links" : "failed"}</span>`).join("")}</div>
+    ${(r.ideas || []).length ? `<h3>The AI's shortlist</h3><div class="sc-ideas">${r.ideas.map(idea).join("")}</div>` : `<p class="board-note">${r.new ? "The AI picked nothing from the new links." : "No new links this week."}</p>`}
+    ${(r.skipped || []).length ? `<details class="sc-skip"><summary>Skipped by the AI (${r.skipped.length})</summary><ul>${r.skipped.map(x => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a><span>${esc(x.reason)}</span></li>`).join("")}</ul></details>` : ""}
+    ${r.url ? `<p class="sc-log"><a href="${esc(r.url)}" target="_blank" rel="noopener">Run log on GitHub \u203a</a></p>` : ""}</section>`;
+  app.innerHTML = `<div class="board-head"><h1>Idea <span>scout</span></h1></div>
+    <p class="board-note">Every Tuesday an AI agent looks for new NFL data: nflverse releases, active GitHub repos and analytics blogs. It shortlists what could become a new card, the code checks that the data really updates every week, and each idea that passes becomes a GitHub issue. PK accepts or declines it, and accepted ideas get built into a draft pull request. This page shows every step.</p>
+    ${runs.length ? `<h2 class="sc-h">Latest run \u00b7 ${esc(day(runs[0].date))}</h2>${run(runs[0])}` : '<p class="empty">No scout runs yet. The first report appears after the next Tuesday run.</p>'}
+    ${(D.issues || []).length ? `<section class="log"><h2>Every idea so far</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>IDEA</th><th>OPENED</th><th>DECISION</th></tr></thead><tbody>
+      ${D.issues.map(x => `<tr><td><a href="${esc(x.url)}" target="_blank" rel="noopener">${x.number}</a></td><td>${esc(x.title)}</td><td>${esc(x.opened)}</td><td>${chip(x.status)}</td></tr>`).join("")}</tbody></table></div></section>` : ""}
+    ${runs.length > 1 ? `<h2 class="sc-h">Earlier runs</h2>${runs.slice(1).map(r => `<details class="sc-old"><summary>${esc(day(r.date))} \u00b7 ${r.found} links, ${r.shortlist} shortlisted, ${passed(r)} opened</summary>${run(r)}</details>`).join("")}` : ""}`;
 }
 function rankCell(r) {
   if (r === null || r === undefined) return "<td>–</td>";
@@ -1511,12 +1605,12 @@ async function route() {
   const parts = path.split("/").filter(Boolean);
   S.pair = null;
   const latest = S.idx.latest;
-  if (["record", "recap", "teams", "team", "bracket"].includes(parts[0])) {
+  if (["record", "recap", "scout", "teams", "team", "bracket"].includes(parts[0])) {
     try { await loadWeek(latest.season, latest.week); $("#week-select").value = `${latest.season}/${latest.week}`; } catch (e) { /* footer only */ }
     $("#game-select").value = ""; window.scrollTo(0, 0);
     document.querySelectorAll(".navlink").forEach(a => a.classList.toggle("on", a.dataset.nav === (parts[0] === "team" ? "teams" : parts[0])));
     try {
-      if (parts[0] === "record") await recordView(); else if (parts[0] === "recap") await recapView(); else if (parts[0] === "bracket") await bracketView(); else if (parts[0] === "teams") await teamsView(params.get("sort")); else await teamView((parts[1] || "").toUpperCase());
+      if (parts[0] === "record") await recordView(); else if (parts[0] === "recap") await recapView(); else if (parts[0] === "scout") await scoutView(); else if (parts[0] === "bracket") await bracketView(); else if (parts[0] === "teams") await teamsView(params.get("sort")); else await teamView((parts[1] || "").toUpperCase());
     } catch (e) { console.error(e); $("#app").innerHTML = '<p class="empty">Not built yet. It appears after the next weekly run.</p>'; }
     track(); return;
   }

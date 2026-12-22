@@ -99,7 +99,7 @@ jobs:
           git add site/assets 2>/dev/null || true
           git add model 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Weekly report $(date -u +%Y-%m-%d)"
-          git push
+          git pull --rebase -q origin main && git push  # the idea scout can push in between
       - uses: actions/configure-pages@v5
       - name: Cache-bust CSS and JS
         run: sed -i "s/?v=dev/?v=${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}/g" site/*.html
