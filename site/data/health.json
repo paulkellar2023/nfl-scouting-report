@@ -1,11 +1,11 @@
 {
  "status": "ok",
- "checked": "2026-12-22T03:50Z",
+ "checked": "2026-12-22T23:23Z",
  "warnings": [],
  "errors": [],
  "info": {
-  "week": 15,
-  "plays": 25420,
+  "week": 16,
+  "plays": 27399,
   "flags": {
    "ftn": true,
    "pressure": "proxy",
@@ -18,33 +18,28 @@
    "ftn": true
   },
   "injury_skips": {
-   "Hayden Rucci": "roster status DEV",
    "Puka Nacua": "roster status RES",
-   "Bucky Irving": "roster status INA",
-   "Deshaun Watson": "roster status RES",
+   "Daniel Jones": "roster status DEV",
+   "Bucky Irving": "Out in week 15, no report yet",
    "De'Von Achane": "roster status RES",
-   "Kimani Vidal": "roster status INA",
    "Theo Wease Jr.": "roster status DEV",
    "Terry McLaurin": "roster status RES",
    "Michael Wilson": "roster status RES",
-   "Tyler Shough": "roster status INA",
+   "Tyler Shough": "Out in week 15, no report yet",
    "Jeremiyah Love": "roster status RES",
    "A.J. Brown": "roster status RES",
-   "Drake Maye": "Out",
-   "Tim Patrick": "roster status INA",
+   "Drake Maye": "Out in week 15, no report yet",
    "Xavier Legette": "roster status RES",
    "Chimere Dike": "roster status RES",
-   "Brandin Cooks": "roster status INA",
    "Kendre Miller": "roster status DEV",
-   "Bryce Lance": "roster status INA",
-   "Jake Ferguson": "roster status INA",
-   "Trevor Lawrence": "roster status INA",
-   "Jared Wayne": "roster status CUT",
+   "Chris Moore": "roster status DEV",
+   "Trevor Lawrence": "Out in week 15, no report yet",
+   "TreVeyon Henderson": "roster status RES",
    "Pierre Strong": "roster status DEV",
    "Wan'Dale Robinson": "roster status RES",
-   "Quinshon Judkins": "roster status INA",
    "Tucker Kraft": "roster status RES",
-   "Elijah Mitchell": "roster status CUT"
+   "Elijah Mitchell": "roster status CUT",
+   "Jalen Hurts": "roster status RES"
   },
   "extras": [
    "box_def",
@@ -55,6 +50,7 @@
    "press_off",
    "qb_aggr",
    "qb_ttt",
+   "qbr",
    "rb_ryoe",
    "tackle_def",
    "tackle_off",
@@ -65,8 +61,8 @@
   "roster_moves": {
    "Jimmy Horn Jr.": "CAR->CLE",
    "Cooper Rush": "ATL->TB",
-   "Jared Wayne": "HOU->MIA",
    "Ryan Miller": "MIA->NE",
+   "Jared Wayne": "HOU->MIA",
    "Odell Beckham Jr.": "NYG->MIN",
    "Craig Reynolds": "WAS->TB",
    "Hayden Rucci": "LAC->PHI",
@@ -81,7 +77,7 @@
    "Gregory Desrosiers": "NYG->LAC"
   },
   "nfl4th": {
-   "plays": 3392
+   "plays": 3408
   },
   "visuals": [
    "att",
@@ -110,33 +106,40 @@
    "sites": 18,
    "failed": 0
   },
+  "recap": "llm",
   "recaps": {
-   "graded": 0,
-   "published": 72,
-   "walk": 207
+   "graded": 16,
+   "published": 87,
+   "walk": 222
+  },
+  "email_images": 9,
+  "email": {
+   "created": 1,
+   "total": 1,
+   "status": "draft"
   },
   "games": 16,
-  "projected_games": 48,
+  "projected_games": 32,
   "summaries": {
-   "llm": 0,
+   "llm": 16,
    "rule": 0,
-   "kept": 16,
+   "kept": 0,
    "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
    "fumbles_in_data": true,
    "cv_ll": {
-    "raw": 0.627,
-    "adjusted": 0.6253
+    "raw": 0.6279,
+    "adjusted": 0.6261
    }
   },
   "model": {
    "ran": true,
    "alpha": 0.1,
    "sigma": 12.0,
-   "hfa": 1.69,
-   "n_train": 2769
+   "hfa": 1.68,
+   "n_train": 2785
   }
  }
 }
