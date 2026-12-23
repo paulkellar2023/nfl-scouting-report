@@ -22,6 +22,7 @@ NEED = {
                  "percent_attempts_gte_eight_defenders"],
     "ngs_rec": ["player_gsis_id", "team_abbr", "week", "targets", "avg_separation", "avg_cushion"],
     "pfr_pass": ["team", "week", "times_pressured"],
+    "pfr_bt": ["pfr_player_id", "team", "week", "pass_attempts", "passing_bad_throws"],
     "pfr_rush": ["team", "week", "rushing_broken_tackles"],
     "pfr_rec": ["team", "week", "receiving_broken_tackles"],
     "pfr_def": ["team", "week", "def_missed_tackles"],
@@ -94,10 +95,13 @@ def _team_rates(num, den, opp, min_games=4):
     return S.eb(S.agg(j, "team", "y"), min_games), S.eb(S.agg(j, "opp", "y"), min_games)
 
 
-def tables(x, plays, sched, season, week):
-    """x: dict of raw frames (may be empty). Returns dict of tables plus names/teams for player ids."""
+def tables(x, plays, sched, season, week, pfr_ids=None):
+    """x: dict of raw frames (may be empty). Returns dict of tables plus names/teams for player ids.
+    pfr_ids: {pfr_id: gsis_id} from the rosters, to key the bad-throw table."""
     out, names, teams = {}, {}, {}
-    d = {k: _clean((x or {}).get(k), k, season, week) for k in NEED}
+    x = dict(x or {})
+    x["pfr_bt"] = x.get("pfr_pass") if pfr_ids else None
+    d = {k: _clean(x.get(k), k, season, week) for k in NEED}
     for k in ("ngs_pass", "ngs_rush", "ngs_rec"):
         if d[k] is not None and "player_display_name" in d[k].columns:
             last = d[k].sort_values("week").drop_duplicates("player_gsis_id", keep="last")
@@ -115,6 +119,17 @@ def tables(x, plays, sched, season, week):
     if d["ngs_rec"] is not None:
         out["wr_sep"] = _player(d["ngs_rec"], "avg_separation", "targets", 25)
         out["wr_cush"] = _player(d["ngs_rec"], "avg_cushion", "targets", 25)
+    if d["pfr_bt"] is not None:
+        b = d["pfr_bt"].copy()
+        b["player_gsis_id"] = b["pfr_player_id"].map(pfr_ids)
+        b = b[b["player_gsis_id"].notna()]
+        b["bt_rate"] = pd.to_numeric(b["passing_bad_throws"], errors="coerce") / pd.to_numeric(b["pass_attempts"], errors="coerce")
+        if len(b):
+            out["qb_badthrow"] = _player(b, "bt_rate", "pass_attempts", 100)
+            if "pfr_player_name" in b.columns:
+                last = b.sort_values("week").drop_duplicates("player_gsis_id", keep="last")
+                names.update(dict(zip(last["player_gsis_id"], last["pfr_player_name"])))
+                teams.update(dict(zip(last["player_gsis_id"], last["team"])))
     opp = _opp_map(sched, season)
     p = plays
     if d["pfr_pass"] is not None:

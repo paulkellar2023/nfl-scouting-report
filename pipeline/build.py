@@ -283,7 +283,10 @@ def main():
         return False
     pctx["flags"] = flags
     pctx["need_heads"] = set()
-    X = extras.tables(raw.get("x"), plays, sched, args.season, week)
+    pfr_ids = {}
+    if ros is not None and {"gsis_id", "pfr_id"} <= set(ros.columns):
+        pfr_ids = {p: g for p, g in zip(ros["pfr_id"], ros["gsis_id"]) if isinstance(p, str) and isinstance(g, str)}
+    X = extras.tables(raw.get("x"), plays, sched, args.season, week, pfr_ids)
     for pid, nm in X["names"].items():
         pctx["names"].setdefault(pid, nm)
     for pid, t in X["teams"].items():
