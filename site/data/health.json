@@ -1,10 +1,9 @@
 {
  "status": "warn",
- "checked": "2026-12-23T00:42Z",
+ "checked": "2026-12-23T20:47Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
-  "wind: too few windy dropbacks; wind card skipped",
-  "weather: 1 of 18 forecast requests failed. First error: ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=30)"
+  "wind: too few windy dropbacks; wind card skipped"
  ],
  "errors": [],
  "info": {
@@ -24,20 +23,16 @@
   "injury_skips": {
    "Puka Nacua": "roster status RES",
    "Daniel Jones": "roster status DEV",
-   "Bucky Irving": "Out in week 15, no report yet",
    "De'Von Achane": "roster status RES",
    "Theo Wease Jr.": "roster status DEV",
    "Terry McLaurin": "roster status RES",
    "Michael Wilson": "roster status RES",
-   "Tyler Shough": "Out in week 15, no report yet",
    "Jeremiyah Love": "roster status RES",
    "A.J. Brown": "roster status RES",
-   "Drake Maye": "Out in week 15, no report yet",
    "Xavier Legette": "roster status RES",
    "Chimere Dike": "roster status RES",
    "Kendre Miller": "roster status DEV",
    "Chris Moore": "roster status DEV",
-   "Trevor Lawrence": "Out in week 15, no report yet",
    "TreVeyon Henderson": "roster status RES",
    "Pierre Strong": "roster status DEV",
    "Wan'Dale Robinson": "roster status RES",
@@ -65,9 +60,9 @@
   "roster_moves": {
    "Jimmy Horn Jr.": "CAR->CLE",
    "Cooper Rush": "ATL->TB",
-   "Odell Beckham Jr.": "NYG->MIN",
-   "Jared Wayne": "HOU->MIA",
    "Ryan Miller": "MIA->NE",
+   "Jared Wayne": "HOU->MIA",
+   "Odell Beckham Jr.": "NYG->MIN",
    "Craig Reynolds": "WAS->TB",
    "Hayden Rucci": "LAC->PHI",
    "Marquez Valdes-Scantling": "LAC->DAL",
@@ -106,11 +101,11 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 31,
+   "games": 32,
    "sites": 18,
-   "failed": 1
+   "failed": 0
   },
-  "recap": "cached",
+  "recap": "llm",
   "recaps": {
    "graded": 0,
    "published": 87,
@@ -120,15 +115,15 @@
   "email": {
    "created": 1,
    "total": 1,
-   "status": "draft"
+   "status": "about_to_send"
   },
   "games": 16,
   "projected_games": 32,
   "summaries": {
-   "llm": 0,
+   "llm": 16,
    "rule": 0,
    "kept": 0,
-   "cached": 16
+   "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
