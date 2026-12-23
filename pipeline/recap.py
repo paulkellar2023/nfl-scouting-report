@@ -155,7 +155,15 @@ def charts(record, games_json=None):
             continue
         edge += int(mok(g)) - int(kok(g))
         run.append({"week": g["week"], "edge": edge})
-    out = {"big_picture": {"type": "waffle", "weeks": [{"week": w, "games": [{"c": cat(g), "t": f"{lab(g)}: {score(g)}"} for g in gs if g["week"] == w]} for w in weeks]},
+    def cell(g):
+        mp = pick(g)
+        tip = [f"{lab(g)}", f"Final: {score(g)}", f"Model: {mp} {for_(g, g['p'], mp)}% " + ("\u2713" if mok(g) else "\u2717")]
+        if g.get("pm") is not None:
+            kp = g["home"] if g["pm"] >= 0.5 else g["away"]
+            tip.append(f"Market: {kp} {for_(g, g['pm'], kp)}% " + ("\u2713" if kok(g) else "\u2717"))
+        return {"c": cat(g), "id": g["id"], "t": tip}
+    out = {"big_picture": {"type": "waffle", "season": record.get("season"),
+                           "weeks": [{"week": w, "games": [cell(g) for g in gs if g["week"] == w]} for w in weeks]},
            "last_week": {"type": "dumbbell", "week": weeks[-1], "rows": sorted(
                [{"label": lab(g), "team": win(g), "model": for_(g, g["p"], win(g)), "market": for_(g, g["pm"], win(g)), "final": score(g)} for g in last],
                key=lambda r: r["model"] - r["market"], reverse=True)},

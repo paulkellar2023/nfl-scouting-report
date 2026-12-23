@@ -1387,10 +1387,26 @@ function rcFig(title, note, svg, legend) { return `<figure class="rc-fig"><figca
 function rcWaffle(c) {
   const nw = rcNarrow(), s = nw ? 14 : 18, g = nw ? 3 : 4, lw = 44, n = Math.max(...c.weeks.map(w => w.games.length)), W = lw + n * (s + g) + (nw ? 52 : 92), H = c.weeks.length * (s + 10) + 4;
   const rows = c.weeks.map((w, i) => { const y = i * (s + 10), m = w.games.filter(x => x.c === "both" || x.c === "model").length, k = w.games.filter(x => x.c === "both" || x.c === "market").length;
-    return `<text x="0" y="${y + 13}" class="rc-t">WK ${w.week}</text>` + w.games.map((x, j) => `<rect class="rc-pop" style="animation-delay:${(i * 6 + j) * 18}ms" x="${lw + j * (s + g)}" y="${y}" width="${s}" height="${s}" rx="4" fill="${RC[x.c]}" ${x.c === "none" ? `stroke="#3A3A40"` : ""}><title>${esc(x.t)}</title></rect>`).join("")
+    return `<text x="0" y="${y + 13}" class="rc-t">WK ${w.week}</text>` + w.games.map((x, j) => { const tip = [].concat(x.t || []), r = `<rect class="rc-pop" style="animation-delay:${(i * 6 + j) * 18}ms" x="${lw + j * (s + g)}" y="${y}" width="${s}" height="${s}" rx="4" fill="${RC[x.c]}" ${x.c === "none" ? `stroke="#3A3A40"` : ""}/>`;
+        return x.id ? `<a class="rc-cell" href="#/${c.season}/${w.week}/${x.id}" data-tip="${esc(tip.join("\n"))}" aria-label="${esc(tip.join(". "))}">${r}</a>` : `<g class="rc-cell" data-tip="${esc(tip.join("\n"))}">${r}</g>`; }).join("")
       + `<text x="${W}" y="${y + 13}" text-anchor="end" class="rc-t"><tspan fill="${m > k ? RC.model : RC.mute}">${m}</tspan> \u00b7 <tspan fill="${k > m ? RC.market : RC.mute}">${k}</tspan></text>`; }).join("");
-  return rcFig("Every graded game, week by week", "One square per game. Right: winners picked, model \u00b7 market.", `<svg class="rc-svg" viewBox="0 0 ${W} ${H}">${rows}</svg>`,
+  return rcFig("Every graded game, week by week", `One square per game: ${rcNarrow() ? "tap" : "hover"} for the game, click to open it. Right: winners picked, model \u00b7 market.`, `<svg class="rc-svg" viewBox="0 0 ${W} ${H}">${rows}</svg>`,
     rcLegend([[RC.both, "Both right"], [RC.model, "Only the model right"], [RC.market, "Only the market right"], [RC.none, "Both wrong"]]));
+}
+function rcTips(root) {  // hover or keyboard focus on a [data-tip] square shows the game; a click follows its link
+  let tip = document.querySelector(".rc-tip");
+  if (!tip) { tip = h("div", { class: "rc-tip", role: "tooltip" }); document.body.appendChild(tip); }
+  const show = (el, x, y) => { tip.innerHTML = el.dataset.tip.split("\n").map((l, k) => k ? `<span>${esc(l)}</span>` : `<b>${esc(l)}</b>`).join(""); tip.hidden = false; move(x, y); };
+  const move = (x, y) => { const r = tip.getBoundingClientRect(); tip.style.left = Math.min(x + 14, innerWidth - r.width - 8) + "px"; tip.style.top = (y + 16 + r.height > innerHeight ? y - r.height - 12 : y + 16) + "px"; };
+  tip.hidden = true;
+  root.querySelectorAll("[data-tip]").forEach(el => {
+    el.addEventListener("pointerenter", e => show(el, e.clientX, e.clientY));
+    el.addEventListener("pointermove", e => move(e.clientX, e.clientY));
+    el.addEventListener("pointerleave", () => { tip.hidden = true; });
+    el.addEventListener("focus", () => { const b = el.getBoundingClientRect(); show(el, b.right, b.bottom); });
+    el.addEventListener("blur", () => { tip.hidden = true; });
+  });
+  window.addEventListener("hashchange", () => { tip.hidden = true; }, { once: true });
 }
 function rcDumb(rows, title, note, right) {
   const nw = rcNarrow(), lw = nw ? 84 : 132, rw = nw ? 74 : 78, W = nw ? 380 : 640, x = v => lw + (W - lw - rw) * v / 100, rh = 26, H = rows.length * rh + 24;
@@ -1457,6 +1473,7 @@ async function recapView() {
       ${s.model_brier !== null ? tile("Brier, model / market", `${s.model_brier.toFixed(3)} / ${s.market_brier.toFixed(3)}`, "lower is better") : ""}
       <a class="rc-more" href="#/record">Full track record ›</a></aside></div>
     <p class="rc-note">${R.src === "llm" ? "Written by an AI model from the site's graded picks. Every number in it is checked against them." : "Written from the site's graded picks."} Counts only published picks: the last version on this site before kickoff. <a href="methods.html#recap">How it is made</a></p></article>`;
+  rcTips(app);
 }
 async function scoutView() {
   showLoading("Loading the idea scout");

@@ -539,3 +539,12 @@ main { flex: 1; width: 100%; max-width: 1520px; margin: 0 auto; padding: 24px 16
   .pickers .follow-btn { padding: 9px 10px; letter-spacing: .08em; }
   .pickers .wide select { min-width: 200px; }
 }
+
+.rc-cell { cursor: pointer; outline: none; }
+.rc-cell rect { transition: stroke .15s, filter .15s; }
+.rc-cell:hover rect, .rc-cell:focus-visible rect { stroke: #F3F3F1; stroke-width: 2; filter: brightness(1.25); }
+.rc-tip { position: fixed; z-index: 60; pointer-events: none; display: grid; gap: 2px; min-width: 150px; max-width: 260px;
+  background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 10px;
+  padding: 8px 12px; font-size: 13px; color: var(--mute); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+.rc-tip[hidden] { display: none; }
+.rc-tip b { color: var(--ink); font-size: 14px; }
