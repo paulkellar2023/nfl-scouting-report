@@ -110,6 +110,7 @@ pipeline/              Python build
   league.py            league table and team pages
   recap.py             season recap article (site page, home teaser, newsletter)
   ideas.py             weekly idea scout: GitHub issues plus site/data/ideas.json for the #/scout page
+  idea_gate.py         checks an auto-built card (files, risky calls, synthetic and real builds) before build-idea merges it
   record.py            track record and post-game recaps
   context.py           team metadata, colors, matchup color pairs
   share.py             link-preview pages (site/g) and images (site/og)

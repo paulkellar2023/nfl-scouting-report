@@ -277,7 +277,8 @@ def save_report(run, issues, path=REPORT):
         old = {}
     def status(iss):
         labs = {lb["name"] for lb in iss.get("labels", [])}
-        return "accepted" if "accepted" in labs else "declined" if "declined" in labs else "closed" if iss.get("state") == "closed" else "waiting"
+        return ("built" if "built" in labs else "review" if "needs-review" in labs else "accepted" if "accepted" in labs else
+                "declined" if "declined" in labs else "closed" if iss.get("state") == "closed" else "waiting")
     out = {"updated": run["date"], "runs": ([run] + (old.get("runs") or []))[:KEEP],
            "issues": sorted(({"number": x["number"], "title": (x.get("title") or "").removeprefix("Card idea: "), "url": x.get("html_url"),
                               "opened": (x.get("created_at") or "")[:10], "status": status(x)} for x in issues if x.get("number")),

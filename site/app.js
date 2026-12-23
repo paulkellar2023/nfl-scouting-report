@@ -1463,7 +1463,7 @@ async function scoutView() {
   const D = await getJSON("data/ideas.json"), app = $("#app"), runs = D.runs || [];
   const day = d => new Date(d + "T12:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
   const st = Object.fromEntries((D.issues || []).map(x => [x.number, x.status]));
-  const chip = s => `<span class="sc-chip ${s}">${{ accepted: "ACCEPTED", declined: "DECLINED", waiting: "WAITING ON PK", closed: "CLOSED" }[s] || esc(s)}</span>`;
+  const chip = s => `<span class="sc-chip ${s === "built" ? "accepted" : s === "review" ? "waiting" : s}">${{ built: "BUILT", review: "NEEDS REVIEW", accepted: "ACCEPTED", declined: "DECLINED", waiting: "WAITING ON PK", closed: "CLOSED" }[s] || esc(s)}</span>`;
   const check = c => `<span class="sc-chip ${c === "weekly" ? "accepted" : c === "stale" ? "declined" : "waiting"}">${{ weekly: "DATA UPDATES WEEKLY", stale: "DATA STALE", unverified: "DATA NOT VERIFIED" }[c] || esc(c)}</span>`;
   const passed = r => (r.ideas || []).filter(i => i.result === "opened").length;
   const funnel = r => [["Sources", `${r.sources.filter(s => s.ok).length}/${r.sources.length}`, "answered"], ["Links found", r.found, `last ${r.days} days`],
