@@ -318,7 +318,16 @@ def load(season=2026, target_week=12, seed=11):
     teams_df = pd.DataFrame([{"team_abbr": t, "team_name": v[0], "team_nick": v[1], "team_conf": v[2],
                               "team_division": v[3], "team_color": v[4], "team_color2": v[5],
                               "team_logo_espn": espn_logo(t)} for t, v in TEAMS.items()])
-    return {"pbp": pd.DataFrame(out["pbp"]), "sched": sched, "teams": teams_df, "rosters": rosters,
+    pbp = pd.DataFrame(out["pbp"])
+    wrng = np.random.default_rng(season * 7 + 3)
+    gids = pbp["game_id"].unique()
+    wind = pd.Series(np.clip(wrng.gamma(2.2, 4.0, len(gids)), 0, 35).round(), index=gids)
+    pbp["wind"] = pbp["game_id"].map(wind)
+    pbp["roof"] = "outdoors"
+    windy = (pbp["wind"] >= 15) & pbp["play_type"].isin(["pass"]) & pbp["epa"].notna()
+    pen = pd.Series(wrng.gamma(1.5, 0.15, len(teams)), index=teams)
+    pbp.loc[windy, "epa"] -= pbp.loc[windy, "posteam"].map(pen)
+    return {"pbp": pbp, "sched": sched, "teams": teams_df, "rosters": rosters,
             "part": pd.DataFrame(out["part"]), "ftn": pd.DataFrame(out["ftn"]), "synthetic": True}
 
 
