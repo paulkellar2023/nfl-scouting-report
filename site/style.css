@@ -569,3 +569,8 @@ main { flex: 1; width: 100%; max-width: 1520px; margin: 0 auto; padding: 24px 16
   .sc-date { display: none; }
   .sc-detail { grid-template-columns: 1fr; }
 }
+
+.sc-sum { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+.sc-sum span { background: var(--panel); border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; font-size: 13px; color: var(--mute); }
+.sc-sum b { font: 600 20px var(--num); color: var(--ink); margin-right: 4px; vertical-align: -1px; }
+.sc-sum .accepted b { color: #5BD17A; } .sc-sum .declined b { color: #FF7A7A; } .sc-sum .waiting b { color: #F5B942; }

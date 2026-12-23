@@ -200,7 +200,8 @@ def main():
     token, repo = os.environ["GITHUB_TOKEN"], os.environ["GITHUB_REPOSITORY"]
     if os.environ.get("IDEAS_REFRESH_ONLY") == "1":  # update decisions and mockups on the scout page, no scouting
         save_report(None, [x for st in ("open", "closed")
-                           for x in _gh("GET", f"/repos/{repo}/issues?labels=idea&state={st}&per_page=100", token)])
+                           for x in _gh("GET", f"/repos/{repo}/issues?labels=idea&state={st}&per_page=100", token)],
+                    merged=merged_ideas(repo, token))
         return
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=int(os.environ.get("IDEAS_DAYS", "8")))
     for name, color in LABELS.items():
@@ -221,7 +222,7 @@ def main():
            "url": f"https://github.com/{repo}/actions/runs/{os.environ['GITHUB_RUN_ID']}" if os.environ.get("GITHUB_RUN_ID") else None,
            "sources": src, "found": len(found), "new": len(cands), "shortlist": 0, "ideas": [], "skipped": []}
     if not cands:
-        save_report(run, issues)
+        save_report(run, issues, merged=merged_ideas(repo, token))
         return
     from .mockups import NEW_TYPES, render
 
@@ -271,10 +272,21 @@ def main():
         issues.append(iss)
         log.info("ideas: opened %s", i.get("name"))
     log.info("ideas: %d issues opened", len(ideas))
-    save_report(run, issues)
+    save_report(run, issues, merged=merged_ideas(repo, token))
 
 
-def save_report(run, issues, path=REPORT):
+def merged_ideas(repo, token):
+    """Issue numbers whose idea/N pull request was merged (by hand or by build-idea)."""
+    try:
+        prs = _gh("GET", f"/repos/{repo}/pulls?state=closed&per_page=100", token)
+    except Exception as e:
+        log.warning("ideas: pull request list failed: %s", e)
+        return set()
+    return {int(p["head"]["ref"].split("/")[1]) for p in prs
+            if p.get("merged_at") and re.fullmatch(r"idea/\d+", p.get("head", {}).get("ref", ""))}
+
+
+def save_report(run, issues, path=REPORT, merged=()):
     """Add this run to the site's scout report (newest first, last KEEP runs) with every idea issue's decision."""
     try:
         old = json.loads(open(path).read()) if os.path.exists(path) else {}
@@ -282,7 +294,7 @@ def save_report(run, issues, path=REPORT):
         old = {}
     def status(iss):
         labs = {lb["name"] for lb in iss.get("labels", [])}
-        return ("built" if "built" in labs else "review" if "needs-review" in labs else "accepted" if "accepted" in labs else
+        return ("built" if "built" in labs or iss.get("number") in merged else "review" if "needs-review" in labs else "accepted" if "accepted" in labs else
                 "declined" if "declined" in labs else "closed" if iss.get("state") == "closed" else "waiting")
     def field(body, label):  # one "**Label:** text" line from the issue body the scout wrote
         m = re.search(rf"\*\*{label}:\*\* *(.+)", body or "")

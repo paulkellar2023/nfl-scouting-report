@@ -1484,7 +1484,7 @@ async function scoutView() {
   const check = c => `<span class="sc-chip ${c === "weekly" ? "accepted" : c === "stale" ? "declined" : "waiting"}">${{ weekly: "DATA UPDATES WEEKLY", stale: "DATA STALE", unverified: "DATA NOT VERIFIED" }[c] || esc(c)}</span>`;
   const passed = r => (r.ideas || []).filter(i => i.result === "opened").length;
   const funnel = r => [["Sources", `${r.sources.filter(s => s.ok).length}/${r.sources.length}`, "answered"], ["Links found", r.found, `last ${r.days} days`],
-    ["New", r.new, "not seen before"], ["Shortlisted", r.shortlist, "by the AI"], ["Issues opened", passed(r), "passed the data check"]]
+    ["New", r.new, "not seen before"], ["Shortlisted", r.shortlist, "by the AI"], ["Sent to PK", passed(r), "new ideas this run"]]
     .map(([l, v, s], i) => `<div class="sc-step" style="animation-delay:${i * 70}ms"><em>${l}</em><b>${v}</b><small>${s}</small></div>`).join('<i class="sc-arrow">\u203a</i>');
   const idea = i => `<div class="sc-idea ${i.result}"><div class="sc-idea-top"><a href="${esc(i.url)}" target="_blank" rel="noopener"><b>${esc(i.name)}</b></a>
       ${i.result === "opened" ? (i.issue_url ? `<a href="${esc(i.issue_url)}" target="_blank" rel="noopener">#${i.issue}</a> ${chip(st[i.issue] || "waiting")}` : "") : '<span class="sc-chip declined">DROPPED</span>'}</div>
@@ -1502,6 +1502,9 @@ async function scoutView() {
     ${r.url ? `<p class="sc-log"><a href="${esc(r.url)}" target="_blank" rel="noopener">Run log on GitHub \u203a</a></p>` : ""}</section>`;
   app.innerHTML = `<div class="board-head"><h1>Idea <span>scout</span></h1></div>
     <p class="board-note">Every Tuesday an AI agent looks for new NFL data: nflverse releases, active GitHub repos and analytics blogs. It shortlists what could become a new card, the code checks that the data really updates every week, and each idea that passes becomes a GitHub issue. PK accepts or declines it, and accepted ideas get built into a draft pull request. This page shows every step.</p>
+    ${(D.issues || []).length ? (() => { const n = s => D.issues.filter(x => x.status === s).length;
+      const parts = [["ideas", D.issues.length, ""], ["built", n("built"), "accepted"], ["accepted, not built yet", n("accepted"), "waiting"], ["needs review", n("review"), "waiting"], ["declined", n("declined"), "declined"], ["waiting on PK", n("waiting"), "waiting"]].filter(p => p[1] || p[0] === "ideas");
+      return `<div class="sc-sum">${parts.map(([l, v, c]) => `<span class="${c}"><b>${v}</b> ${l}</span>`).join("")}</div>`; })() : ""}
     ${runs.length ? `<h2 class="sc-h">Latest run \u00b7 ${esc(day(runs[0].date))}</h2>${run(runs[0])}` : '<p class="empty">No scout runs yet. The first report appears after the next Tuesday run.</p>'}
     ${(D.issues || []).length ? `<section class="log"><h2>Every idea so far</h2><p class="board-note">Click an idea for its mockup: the card it could become, drawn with made-up numbers.</p><div class="sc-list">
       ${D.issues.map(x => `<details class="sc-row"><summary><span class="sc-num">#${x.number}</span><b>${esc(x.title)}</b><span class="sc-date">${esc(x.opened)}</span>${chip(x.status)}</summary>
