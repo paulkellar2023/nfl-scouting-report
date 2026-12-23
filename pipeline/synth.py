@@ -220,6 +220,10 @@ def _sim_game(rng, g, P, PL, inj, out):
                               "pass_location": rng.choice(["left", "middle", "right"])})
                     f["is_interception_worthy"] = int(worthy or intc)
                     turnover = intc
+                    if not intc and rng.random() < 0.012:
+                        r["fumble"] = 1
+                        if rng.random() < 0.5:
+                            r["fumble_lost"], turnover = 1, True
             else:
                 gi = rng.choice(7, p=np.exp(P[off]["gap_pref"]) / np.exp(P[off]["gap_pref"]).sum())
                 loc, gap = GAPS[gi]
