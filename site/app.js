@@ -678,8 +678,8 @@ function dumbbell(c) {
   });
   const yb = top + rows.length * rh + 30;
   [x0, 0, x1].forEach(v => txt(svg, X(v), yb, fmt(v, c.fmt), { "text-anchor": "middle", "font-size": 18, fill: C.tick }));
-  txt(svg, box.l, yb + 32, "\u2190 STINGIER THAN THE RECEIVER'S AVERAGE", { "font-size": 15, "font-weight": 900, fill: C.tick });
-  txt(svg, box.r, yb + 32, "MORE GENEROUS \u2192", { "text-anchor": "end", "font-size": 15, "font-weight": 900, fill: C.tick });
+  txt(svg, box.l, yb + 32, c.ll || "\u2190 STINGIER THAN THE RECEIVER'S AVERAGE", { "font-size": 15, "font-weight": 900, fill: C.tick });
+  txt(svg, box.r, yb + 32, c.lr || "MORE GENEROUS \u2192", { "text-anchor": "end", "font-size": 15, "font-weight": 900, fill: C.tick });
   return svg;
 }
 
@@ -1186,7 +1186,7 @@ const CAT_TEAM = [["FIELD CHARTS", ["passchart", "runchart", "drives", "fourthma
   ["PASSING", ["pass_epa", "early_down", "depth", "yacoe", "play_action", "man_zone", "shell", "zone", "explosive"]],
   ["RUSHING", ["rush_epa", "stuff", "short_yd", "gap", "box"]],
   ["PRESSURE", ["pressure", "four_man", "blitz"]],
-  ["TENDENCIES", ["lean", "wr1", "motion", "tackling", "red_zone"]],
+  ["TENDENCIES", ["lean", "wr1", "wind", "motion", "tackling", "red_zone"]],
   ["SPECIAL TEAMS & 4TH", ["st", "fg", "fourth"]],
   ["FORM & LUCK", ["form", "luck"]]];
 const CAT_PLAYER = [["FIELD CHARTS", ["rcvchart", "pressmap", "tree"]], ["QUARTERBACKS", ["qb_"]], ["RUSHING", ["rb"]], ["RECEIVING", ["wr_", "rec_"]]];
