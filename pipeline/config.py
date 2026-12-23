@@ -28,6 +28,9 @@ SOFT_SCORE_FLOOR = 1.0
 VARIETY = 0.15
 # Same idea, stronger, for the slots filled to reach 6 cards (cards below the score floor, so relevance matters less).
 FILL_VARIETY = 0.5
+# Freshness across weeks: a card (same type, same team or player) shown in a game's default view last week loses this
+# share of its score, two weeks ago half as much. Small on purpose: relevance wins, near-ties go to cards not seen lately.
+STALE = 0.12
 # Gap cards take the max over 7 gaps; subtract this so they compete fairly with single-stat cards.
 GAP_MAX_PENALTY = 1.0
 

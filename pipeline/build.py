@@ -13,7 +13,7 @@ import pandas as pd
 from . import (assets, bracket, clean, context, elo, extras, fantasy, special, tendencies, viz, viz2, weather, feeds, health, league, leverage, model, model_cards, notify,
                recap, record, share, stats, story, summary, templates_player, templates_team)
 from .text import agree
-from .config import FILL_VARIETY, VARIETY
+from .config import FILL_VARIETY, STALE, VARIETY
 from .config import BUTTONDOWN_USERNAME, EMAIL_PER_TEAM, GOATCOUNTER_CODE, MODEL_FIRST_SEASON, SITE_URL
 from .config import (HANDLE, MAX_PLAYER_CARDS, MAX_TEAM_CARDS, MIN_PLAYER_CARDS, MIN_TEAM_CARDS,
                      PRIMETIME_BONUS, SEASON, SITE_TITLE)
@@ -370,6 +370,20 @@ def main():
     # VARIETY of its score (in proportion to how many of them showed it). Small on purpose: it only breaks near-ties.
     seen = {"n": 0, "c": {}}
 
+    # Freshness across weeks: cards shown in the default views of the last two weeks' games, by id (type and team or
+    # player). Last week costs STALE of the score, two weeks ago STALE / 2.
+    stale = {}
+    for back, w in ((2, week - 2), (1, week - 1)) if isinstance(week, int) else ():
+        for f in (ddir / wname(w)).glob("*_*_*_*.json") if w >= 1 else ():
+            try:
+                d = json.loads(f.read_text())
+            except (OSError, ValueError):
+                continue
+            for cs, n in (("team_cards", "team_n"), ("player_cards", "player_n"), ("fantasy_cards", "fantasy_n")):
+                for c in (d.get(cs) or [])[:d.get(n) or 0]:
+                    stale[c["id"]] = STALE / back
+    log.info("freshness: %d cards shown in the last two weeks", len(stale))
+
     def reset_variety():
         seen["n"], seen["c"] = 0, {}
 
@@ -378,7 +392,7 @@ def main():
             if c and c.get("score") is not None:
                 c.setdefault("score_raw", c["score"])
                 share = seen["c"].get(c["id"].split(":")[0], 0) / seen["n"] if seen["n"] else 0.0
-                c["score"] = round(c["score_raw"] * (1 - VARIETY * share), 3)
+                c["score"] = round(c["score_raw"] * (1 - VARIETY * share) * (1 - stale.get(c["id"], 0)), 3)
 
     def note_shown(*views):
         seen["n"] += 1
@@ -394,7 +408,7 @@ def main():
         top = cards[:n]
         nf = sum(is_f(c) for c in top)
         share = lambda c: seen["c"].get(c["id"].split(":")[0], 0) / seen["n"] if seen["n"] else 0.0
-        for c in sorted(cards[n:], key=lambda c: -c.get("score_raw", c["score"]) * (1 - FILL_VARIETY * share(c))):
+        for c in sorted(cards[n:], key=lambda c: -c.get("score_raw", c["score"]) * (1 - FILL_VARIETY * share(c)) * (1 - stale.get(c["id"], 0))):
             if len(top) >= target:
                 break
             if is_f(c) and nf >= 2:
