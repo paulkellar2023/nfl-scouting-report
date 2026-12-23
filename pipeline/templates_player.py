@@ -1,7 +1,8 @@
 """Player-level cards: QBs, lead RBs and top targets for both teams in a matchup."""
 import numpy as np
+import pandas as pd
 
-from . import stats as S
+from . import health, stats as S
 from .context import short_name
 from .extras import SRC_NGS
 from .templates_team import SRC_FTN, SRC_PART, SRC_PBP
@@ -33,10 +34,39 @@ def build_tables(plays, flags, X=None):
     g["air_share"] = g["aw"] / tot["aw"]
     g["wopr"] = 1.5 * g["tgt_share"] + 0.7 * g["air_share"]
     T["shares"] = g[g["n"] >= 30].set_index("receiver_player_id")
+    T.update(_xto_table(db, flags))
     for k in ("qb_ttt", "qb_aggr", "rb_ryoe", "wr_sep", "wr_cush", "wopr", "ff", "ff_def", "qbr"):
         if X and k in X and len(X[k]) >= 8:
             T[k] = X[k]
     return T
+
+
+def _xto_table(db, flags):
+    """Expected QB turnovers: interception-worthy throws x the league INT rate, plus QB fumbles x the league
+    fumble-lost rate. Needs FTN charting (is_interception_worthy); without it the card is skipped."""
+    need = {"is_interception_worthy", "interception", "fumble", "fumble_lost"}
+    if not flags.get("int_worthy") or not need <= set(db.columns):
+        health.warn("QB expected turnovers card skipped: FTN is_interception_worthy or fumble columns missing")
+        return {}
+    d = db.copy()
+    d["worthy"] = ((pd.to_numeric(d["is_interception_worthy"], errors="coerce") == 1) | (d["interception"] == 1)).astype(float)
+    d["fum"] = (pd.to_numeric(d["fumble"], errors="coerce") == 1).astype(float)
+    d["fum_lost"] = d["fum"] * (d["fumble_lost"] == 1)
+    d["ints"] = (d["interception"] == 1).astype(float)
+    g = d.groupby("qb_id").agg(n=("epa", "size"), ints=("ints", "sum"), worthy=("worthy", "sum"),
+                               fum=("fum", "sum"), fum_lost=("fum_lost", "sum"))
+    if g["worthy"].sum() < 20 or g["fum"].sum() < 5:
+        health.warn("QB expected turnovers card skipped: too few interception-worthy throws or fumbles")
+        return {}
+    g["exp_int"] = g["worthy"] * g["ints"].sum() / g["worthy"].sum()
+    g["exp_fum"] = g["fum"] * g["fum_lost"].sum() / g["fum"].sum()
+    g["act"] = g["ints"] + g["fum_lost"]
+    g["exp"] = g["exp_int"] + g["exp_fum"]
+    g = g[g["n"] >= 120]
+    if len(g) < 8:
+        return {}
+    g["value"] = g["value_s"] = g["exp"] - g["act"]
+    return {"qb_xto": g}
 
 
 def _z(tab, pid, col="value_s"):
@@ -102,7 +132,7 @@ class Cards:
     def all(self, a, b):
         out = []
         for f in (self.qb_epa, self.qb_pressure, self.qb_cpoe, self.qb_man, self.rb, self.wr_share, self.rec_yac,
-                  self.qb_ttt, self.qb_aggr, self.rb_ryoe, self.wr_sep):
+                  self.qb_ttt, self.qb_aggr, self.rb_ryoe, self.wr_sep, self.qb_xto):
             try:
                 c = f(a, b)
             except (KeyError, ValueError):
@@ -357,6 +387,25 @@ class Cards:
         return self._card(f"qb_aggr:{own}", ot, 0.85 * abs(z), l1, l2, f"Every QB with 100+ attempts ({n}), {self.game['span']}.",
                           self._strip(tab, own, {p for p, _ in pr}, "pct", "TIGHT-WINDOW THROW RATE (AGGRESSIVENESS)"),
                           f"Tight window = defender within 1 yard at the catch point · {short_name(nm)}: n={int(tab.loc[own, 'n'])} attempts", SRC_NGS)
+
+    def qb_xto(self, a, b):
+        tab = self.T.get("qb_xto")
+        pr = self._pair(tab, a, b) if tab is not None else []
+        if not pr:
+            return None
+        own, ot = max(pr, key=lambda x: abs(_z(tab, x[0])))
+        nm, x, z, n = self._name(own), tab.loc[own], _z(tab, own), len(tab)
+        d = float(x["value"])
+        l1 = (f"{nm} has {x['act']:.0f} turnovers, {abs(d):.1f} fewer than his throws and fumbles say he should." if d >= 0 else
+              f"{nm} has {x['act']:.0f} turnovers, {abs(d):.1f} more than his throws and fumbles say he should.")
+        oth = [p for p in pr if p[0] != own]
+        l2 = (f"{self._name(oth[0][0])} is at {float(tab.loc[oth[0][0], 'value']):+.1f}." if oth else
+              "Turnover luck tends to even out." if d >= 0 else "Turnover luck tends to even out, and he is due.")
+        return self._card(f"qb_xto:{own}", ot, 0.7 * abs(z), l1, l2,
+                          f"Every QB with 120+ dropbacks ({n}), {self.game['span']}. Right = fewer turnovers than expected.",
+                          self._strip(tab, own, {p for p, _ in pr}, "num1", "TURNOVERS BELOW EXPECTED (INTS + LOST FUMBLES)"),
+                          f"Expected = interception-worthy throws x league INT rate + fumbles x league lost rate · {short_name(nm)}: {x['worthy']:.0f} worthy throws, {x['fum']:.0f} fumbles",
+                          SRC_FTN)
 
     def rb_ryoe(self, a, b):
         tab = self.T.get("rb_ryoe")
