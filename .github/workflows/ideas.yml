@@ -10,6 +10,10 @@ on:
       days:
         description: "Look back this many days"
         default: "8"
+      refresh_only:
+        description: "Only refresh the scout page (decisions, mockups); do not look for new ideas"
+        type: boolean
+        default: false
 
 permissions:
   contents: write  # mockup images go to the idea-mockups branch; the scout report goes to main
@@ -30,6 +34,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           IDEAS_DAYS: ${{ github.event.inputs.days || '8' }}
+          IDEAS_REFRESH_ONLY: ${{ github.event.inputs.refresh_only == 'true' && '1' || '0' }}
       - name: Save the scout report to the site and deploy
         # A push made with GITHUB_TOKEN does not start other workflows, so deploy-site is started by hand here.
         env:

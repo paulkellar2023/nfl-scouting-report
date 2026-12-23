@@ -198,6 +198,10 @@ def upload(repo, token, path, local):
 def main():
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     token, repo = os.environ["GITHUB_TOKEN"], os.environ["GITHUB_REPOSITORY"]
+    if os.environ.get("IDEAS_REFRESH_ONLY") == "1":  # update decisions and mockups on the scout page, no scouting
+        save_report(None, [x for st in ("open", "closed")
+                           for x in _gh("GET", f"/repos/{repo}/issues?labels=idea&state={st}&per_page=100", token)])
+        return
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=int(os.environ.get("IDEAS_DAYS", "8")))
     for name, color in LABELS.items():
         try:
@@ -249,7 +253,8 @@ def main():
         try:
             local = f"/tmp/idea_{k}.png"
             if render(i["mockup"], local, i["url"]):
-                img = f"![mockup]({upload(repo, token, f'{stamp}/idea_{k}.png', local)})\n\n"
+                i["_rec"]["img"] = upload(repo, token, f'{stamp}/idea_{k}.png', local)
+                img = f"![mockup]({i['_rec']['img']})\n\n"
         except Exception as e:
             log.warning("ideas: mockup for %s failed: %s", i.get("name"), e)
         badge = {"weekly": "✅ Verified: updates weekly", "unverified": "⚠️ Not verified"}[i["cov"]]
@@ -279,10 +284,21 @@ def save_report(run, issues, path=REPORT):
         labs = {lb["name"] for lb in iss.get("labels", [])}
         return ("built" if "built" in labs else "review" if "needs-review" in labs else "accepted" if "accepted" in labs else
                 "declined" if "declined" in labs else "closed" if iss.get("state") == "closed" else "waiting")
-    out = {"updated": run["date"], "runs": ([run] + (old.get("runs") or []))[:KEEP],
-           "issues": sorted(({"number": x["number"], "title": (x.get("title") or "").removeprefix("Card idea: "), "url": x.get("html_url"),
-                              "opened": (x.get("created_at") or "")[:10], "status": status(x)} for x in issues if x.get("number")),
-                            key=lambda x: -x["number"])}
+    def field(body, label):  # one "**Label:** text" line from the issue body the scout wrote
+        m = re.search(rf"\*\*{label}:\*\* *(.+)", body or "")
+        return m.group(1).strip()[:300] if m else None
+
+    def entry(x):
+        body = x.get("body") or ""
+        img = re.search(r"!\[mockup\]\((https://raw\.githubusercontent\.com/[^)\s]+)\)", body)  # mockups live on the repo's own branch
+        chart = field(body, "New chart type")
+        return {"number": x["number"], "title": (x.get("title") or "").removeprefix("Card idea: "), "url": x.get("html_url"),
+                "opened": (x.get("created_at") or "")[:10], "status": status(x), "img": img.group(1) if img else None,
+                "why": field(body, "What is new"), "card": field(body, "Example card"),
+                "chart": chart.split(" ")[0] if chart else None, "source": field(body, "Source")}
+    out = {"updated": (run or {}).get("date") or dt.date.today().isoformat(),
+           "runs": ([run] if run else []) + (old.get("runs") or [])[:KEEP - bool(run)],
+           "issues": sorted((entry(x) for x in issues if x.get("number")), key=lambda x: -x["number"])}
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as f:
         json.dump(out, f, separators=(",", ":"))

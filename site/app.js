@@ -1488,6 +1488,7 @@ async function scoutView() {
     .map(([l, v, s], i) => `<div class="sc-step" style="animation-delay:${i * 70}ms"><em>${l}</em><b>${v}</b><small>${s}</small></div>`).join('<i class="sc-arrow">\u203a</i>');
   const idea = i => `<div class="sc-idea ${i.result}"><div class="sc-idea-top"><a href="${esc(i.url)}" target="_blank" rel="noopener"><b>${esc(i.name)}</b></a>
       ${i.result === "opened" ? (i.issue_url ? `<a href="${esc(i.issue_url)}" target="_blank" rel="noopener">#${i.issue}</a> ${chip(st[i.issue] || "waiting")}` : "") : '<span class="sc-chip declined">DROPPED</span>'}</div>
+    ${i.img ? `<a href="${esc(i.img)}" target="_blank" rel="noopener"><img class="sc-thumb" src="${esc(i.img)}" alt="Mockup: ${esc(i.name)}" loading="lazy"></a>` : ""}
     ${i.why ? `<p>${esc(i.why)}</p>` : ""}${i.card ? `<p class="sc-card">\u201c${esc(i.card)}\u201d</p>` : ""}
     <div class="sc-meta">${check(i.check)}<span>${esc(i.check_note)}</span></div>
     <div class="sc-meta"><span>Chart: ${esc(i.chart || "none")}</span><span>Score ${esc(i.score ?? "?")}/10</span><span>Effort ${esc(i.effort || "?")}</span></div>
@@ -1502,8 +1503,11 @@ async function scoutView() {
   app.innerHTML = `<div class="board-head"><h1>Idea <span>scout</span></h1></div>
     <p class="board-note">Every Tuesday an AI agent looks for new NFL data: nflverse releases, active GitHub repos and analytics blogs. It shortlists what could become a new card, the code checks that the data really updates every week, and each idea that passes becomes a GitHub issue. PK accepts or declines it, and accepted ideas get built into a draft pull request. This page shows every step.</p>
     ${runs.length ? `<h2 class="sc-h">Latest run \u00b7 ${esc(day(runs[0].date))}</h2>${run(runs[0])}` : '<p class="empty">No scout runs yet. The first report appears after the next Tuesday run.</p>'}
-    ${(D.issues || []).length ? `<section class="log"><h2>Every idea so far</h2><div class="tbl-wrap"><table class="tbl"><thead><tr><th>#</th><th>IDEA</th><th>OPENED</th><th>DECISION</th></tr></thead><tbody>
-      ${D.issues.map(x => `<tr><td><a href="${esc(x.url)}" target="_blank" rel="noopener">${x.number}</a></td><td>${esc(x.title)}</td><td>${esc(x.opened)}</td><td>${chip(x.status)}</td></tr>`).join("")}</tbody></table></div></section>` : ""}
+    ${(D.issues || []).length ? `<section class="log"><h2>Every idea so far</h2><p class="board-note">Click an idea for its mockup: the card it could become, drawn with made-up numbers.</p><div class="sc-list">
+      ${D.issues.map(x => `<details class="sc-row"><summary><span class="sc-num">#${x.number}</span><b>${esc(x.title)}</b><span class="sc-date">${esc(x.opened)}</span>${chip(x.status)}</summary>
+        <div class="sc-detail">${x.img ? `<a href="${esc(x.img)}" target="_blank" rel="noopener"><img src="${esc(x.img)}" alt="Mockup: ${esc(x.title)}" loading="lazy"></a>` : '<div class="sc-noimg">No mockup: this idea came before the scout drew them.</div>'}
+          <div>${x.why ? `<p>${esc(x.why)}</p>` : ""}${x.card ? `<p class="sc-card">\u201c${esc(x.card)}\u201d</p>` : ""}
+          <div class="sc-meta">${x.chart ? `<span>Chart: ${esc(x.chart)}</span>` : ""}<a href="${esc(x.url)}" target="_blank" rel="noopener">Issue #${x.number} \u203a</a>${x.source && /^https?:/.test(x.source) ? `<a href="${esc(x.source)}" target="_blank" rel="noopener">Source \u203a</a>` : ""}</div></div></div></details>`).join("")}</div></section>` : ""}
     ${runs.length > 1 ? `<h2 class="sc-h">Earlier runs</h2>${runs.slice(1).map(r => `<details class="sc-old"><summary>${esc(day(r.date))} \u00b7 ${r.found} links, ${r.shortlist} shortlisted, ${passed(r)} opened</summary>${run(r)}</details>`).join("")}` : ""}`;
 }
 function rankCell(r) {
