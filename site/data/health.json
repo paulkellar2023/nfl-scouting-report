@@ -1,9 +1,10 @@
 {
  "status": "warn",
- "checked": "2026-12-23T00:21Z",
+ "checked": "2026-12-23T00:42Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
-  "wind: too few windy dropbacks; wind card skipped"
+  "wind: too few windy dropbacks; wind card skipped",
+  "weather: 1 of 18 forecast requests failed. First error: ReadTimeout: HTTPSConnectionPool(host='api.open-meteo.com', port=443): Read timed out. (read timeout=30)"
  ],
  "errors": [],
  "info": {
@@ -105,9 +106,9 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 32,
+   "games": 31,
    "sites": 18,
-   "failed": 0
+   "failed": 1
   },
   "recap": "cached",
   "recaps": {
@@ -124,10 +125,10 @@
   "games": 16,
   "projected_games": 32,
   "summaries": {
-   "llm": 1,
+   "llm": 0,
    "rule": 0,
    "kept": 0,
-   "cached": 15
+   "cached": 16
   },
   "luck": {
    "turnover_adjusted": true,
