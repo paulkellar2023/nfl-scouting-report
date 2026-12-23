@@ -149,6 +149,41 @@ def out_players(injuries, rosters, season, week):
     return out
 
 
+def bench_players(snaps, rosters, season, week, qbs=None, floor=0.25):
+    """{player id or name: reason} for players with little playing time: under `floor` of their side's snaps
+    (offense or defense; special teams for K and P) on average over their team's last 3 games, games they
+    sat out counting as 0. With qbs (team: starting QB id), every other QB on a roster is a backup too."""
+    bench = {}
+    if snaps is not None and len(snaps) and {"week", "team", "pfr_player_id"} <= set(snaps.columns):
+        d = snaps[(snaps["season"] == season) if "season" in snaps.columns else slice(None)]
+        d = d[d["week"] < week].copy()
+        pct = lambda c: pd.to_numeric(d[c], errors="coerce").fillna(0) if c in d.columns else 0
+        d["pct"] = np.maximum(pct("offense_pct"), pct("defense_pct"))
+        if "position" in d.columns:
+            d["pct"] = np.where(d["position"].isin(["K", "P"]), pct("st_pct"), d["pct"])
+        d["pct"] = np.where(d["pct"] > 1.5, d["pct"] / 100, d["pct"])
+        last3 = {t: sorted(g.unique())[-3:] for t, g in d.groupby("team")["week"]}
+        d = d.sort_values("week")
+        for pid, g in d.groupby("pfr_player_id"):
+            wks = last3.get(g["team"].iloc[-1], [])
+            share = g[g["week"].isin(wks)]["pct"].sum() / max(len(wks), 1)
+            if share < floor:
+                bench[pid] = f"{share:.0%} of snaps in his team's last {len(wks)} games"
+    if rosters is not None and len(rosters) and "gsis_id" in rosters.columns:
+        r = rosters.dropna(subset=["gsis_id"]).drop_duplicates("gsis_id", keep="last")
+        if qbs and "position" in r.columns:
+            start = set(qbs.values())
+            tm = r["team"] if "team" in r.columns else pd.Series([None] * len(r))
+            bench.update({k: "backup QB" for k, p, t in zip(r["gsis_id"], r["position"], tm)
+                          if p == "QB" and t in qbs and k not in start})
+        if "pfr_id" in r.columns:  # snap counts use pfr ids, cards mostly use gsis ids
+            bench.update({g: bench[p] for g, p in zip(r["gsis_id"], r["pfr_id"]) if p in bench and g not in bench})
+        nm = "full_name" if "full_name" in r.columns else None
+        if nm:
+            bench.update({n: bench[k] for k, n in zip(r["gsis_id"], r[nm]) if k in bench and isinstance(n, str)})
+    return bench
+
+
 def player_context(plays, rosters, sched, target_week, out=None):
     names, heads = {}, {}
     cur = current_teams(rosters)

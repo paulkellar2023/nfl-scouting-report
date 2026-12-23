@@ -262,8 +262,12 @@ def main():
     if (hist or {}).get("injuries") is None:
         health.warn("injuries: no injury report, so injured players can still get cards.")
     pctx = context.player_context(plays, raw.get("rosters"), sched, week, out)
-    skipped = {}
+    bench = context.bench_players((hist or {}).get("snaps"), raw.get("rosters"), args.season, week, pctx["qb"])
+    if (hist or {}).get("snaps") is None:
+        health.warn("snaps: no snap counts, so backups can still get player cards.")
+    skipped, benched = {}, {}
     health.info("injury_skips", skipped)  # filled as cards are dropped
+    health.info("bench_skips", benched)
 
     ros = raw.get("rosters")
     rname = {}
@@ -279,6 +283,10 @@ def main():
         c["player"] = pctx["names"].get(pid) or rname.get(pid, pid)
         if pid in out:
             skipped[c["player"]] = out[pid]
+            return True
+        why = bench.get(pid) or bench.get(c["player"])
+        if why:
+            benched[c["player"]] = why
             return True
         return False
     pctx["flags"] = flags
