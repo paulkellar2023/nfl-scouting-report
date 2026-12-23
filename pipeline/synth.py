@@ -63,7 +63,7 @@ def _players(rng, teams, P):
             name = f"{rng.choice(FIRST)} {rng.choice(LAST)}"
             q = rng.normal(0.6 * P[t]["pass_off"], 0.6) if pos == "QB1" else rng.normal(-0.6, 0.5)
             pl[pid] = {"name": name, "team": t, "pos": pos, "q": q, "yac": rng.normal(), "stuff": rng.normal()}
-            rows.append({"gsis_id": pid, "full_name": name, "position": pos[:2], "team": t, "headshot_url": None})
+            rows.append({"gsis_id": pid, "pfr_id": "pfr" + pid, "full_name": name, "position": pos[:2], "team": t, "headshot_url": None})
     return pl, pd.DataFrame(rows)
 
 
@@ -322,7 +322,16 @@ def load(season=2026, target_week=12, seed=11):
     teams_df = pd.DataFrame([{"team_abbr": t, "team_name": v[0], "team_nick": v[1], "team_conf": v[2],
                               "team_division": v[3], "team_color": v[4], "team_color2": v[5],
                               "team_logo_espn": espn_logo(t)} for t, v in TEAMS.items()])
-    return {"pbp": pd.DataFrame(out["pbp"]), "sched": sched, "teams": teams_df, "rosters": rosters,
+    pbp = pd.DataFrame(out["pbp"])
+    wrng = np.random.default_rng(season * 7 + 3)
+    gids = pbp["game_id"].unique()
+    wind = pd.Series(np.clip(wrng.gamma(2.2, 4.0, len(gids)), 0, 35).round(), index=gids)
+    pbp["wind"] = pbp["game_id"].map(wind)
+    pbp["roof"] = "outdoors"
+    windy = (pbp["wind"] >= 15) & pbp["play_type"].isin(["pass"]) & pbp["epa"].notna()
+    pen = pd.Series(wrng.gamma(1.5, 0.15, len(teams)), index=teams)
+    pbp.loc[windy, "epa"] -= pbp.loc[windy, "posteam"].map(pen)
+    return {"pbp": pbp, "sched": sched, "teams": teams_df, "rosters": rosters,
             "part": pd.DataFrame(out["part"]), "ftn": pd.DataFrame(out["ftn"]), "synthetic": True}
 
 
@@ -399,6 +408,11 @@ def extras(pbp, season, seed=11):
                      "team_abbr": t, "targets": len(g), "avg_separation": pe(pid + "s", 2.9, 0.35) + rng.normal(0, 0.4),
                      "avg_cushion": pe(pid + "c", 6.0, 0.8) + rng.normal(0, 0.6)})
     pf_p, pf_r, pf_c, pf_d = [], [], [], []
+    for (pid, nm, t, w), g in dbk.groupby(["passer_player_id", "passer_player_name", "posteam", "week"]):
+        att = int((g["pass_attempt"] == 1).sum()) if "pass_attempt" in g.columns else len(g)
+        pf_p.append({"season": season, "game_type": "REG", "week": w, "team": t, "pfr_player_id": "pfr" + pid,
+                     "pfr_player_name": nm, "pass_attempts": att,
+                     "passing_bad_throws": int(rng.binomial(att, float(np.clip(pe(pid + "b", 0.17, 0.04), 0.05, 0.4))))})
     for (t, de, w), g in d.groupby(["posteam", "defteam", "week"]):
         db = int((g["qb_dropback"] == 1).sum())
         rate = float(np.clip(0.30 + team_press[de] - team_press[t] / 2 + rng.normal(0, 0.05), 0.05, 0.7))

@@ -97,7 +97,7 @@ pipeline/              Python build
   templates_team.py    team stat templates
   templates_player.py  player cards
   story.py             edge scoring, headlines, keys, card selection
-  tendencies.py        target zones, pass/run lean
+  tendencies.py        target zones, pass/run lean, wind vs. calm passing
   viz.py, viz2.py      field charts (16 types)
   special.py           special teams, field goals, 4th downs
   extras.py            Next Gen Stats and PFR tables and cards

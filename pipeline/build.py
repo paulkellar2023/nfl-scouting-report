@@ -283,7 +283,10 @@ def main():
         return False
     pctx["flags"] = flags
     pctx["need_heads"] = set()
-    X = extras.tables(raw.get("x"), plays, sched, args.season, week)
+    pfr_ids = {}
+    if ros is not None and {"gsis_id", "pfr_id"} <= set(ros.columns):
+        pfr_ids = {p: g for p, g in zip(ros["pfr_id"], ros["gsis_id"]) if isinstance(p, str) and isinstance(g, str)}
+    X = extras.tables(raw.get("x"), plays, sched, args.season, week, pfr_ids)
     for pid, nm in X["names"].items():
         pctx["names"].setdefault(pid, nm)
     for pid, t in X["teams"].items():
@@ -423,7 +426,7 @@ def main():
                 extras.box_card(X, a_, h_, M, game), extras.box_card(X, h_, a_, M, game),
                 special.st_card(SP, a_, h_, M, game), special.fg_card(SP, a_, h_, M, game), special.fourth_card(SP, a_, h_, M, game),
                 tendencies.zone_card(TX, a_, h_, M, game), tendencies.lean_card(TX, a_, h_, M, game),
-                tendencies.wr1_card(TX, a_, h_, M, game),
+                tendencies.wr1_card(TX, a_, h_, M, game), tendencies.wind_card(TX, a_, h_, M, game),
                 viz.pass_card(VZ, a_, h_, M, game), viz.run_card(VZ, a_, h_, M, game), viz.drive_card(VZ, a_, h_, M, game),
                 viz.fourth_map_card(VZ, a_, h_, M, game)] + [f(V2, a_, h_, M, game) for f in (
                     viz2.redzone_card, viz2.downs_card, viz2.explosive_card, viz2.wp_card, viz2.quarters_card, viz2.tug_card,

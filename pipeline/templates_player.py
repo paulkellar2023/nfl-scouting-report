@@ -4,7 +4,7 @@ import pandas as pd
 
 from . import health, stats as S
 from .context import short_name
-from .extras import SRC_NGS
+from .extras import SRC_NGS, SRC_PFR
 from .templates_team import SRC_FTN, SRC_PART, SRC_PBP
 from .text import fmt, ordinal, possessive as poss, nth
 
@@ -35,7 +35,7 @@ def build_tables(plays, flags, X=None):
     g["wopr"] = 1.5 * g["tgt_share"] + 0.7 * g["air_share"]
     T["shares"] = g[g["n"] >= 30].set_index("receiver_player_id")
     T.update(_xto_table(db, flags))
-    for k in ("qb_ttt", "qb_aggr", "rb_ryoe", "wr_sep", "wr_cush", "wopr", "ff", "ff_def", "qbr"):
+    for k in ("qb_ttt", "qb_aggr", "qb_badthrow", "rb_ryoe", "wr_sep", "wr_cush", "wopr", "ff", "ff_def", "qbr"):
         if X and k in X and len(X[k]) >= 8:
             T[k] = X[k]
     return T
@@ -132,7 +132,7 @@ class Cards:
     def all(self, a, b):
         out = []
         for f in (self.qb_epa, self.qb_pressure, self.qb_cpoe, self.qb_man, self.rb, self.wr_share, self.rec_yac,
-                  self.qb_ttt, self.qb_aggr, self.rb_ryoe, self.wr_sep, self.qb_xto):
+                  self.qb_ttt, self.qb_aggr, self.qb_badthrow, self.rb_ryoe, self.wr_sep, self.qb_xto):
             try:
                 c = f(a, b)
             except (KeyError, ValueError):
@@ -406,6 +406,31 @@ class Cards:
                           self._strip(tab, own, {p for p, _ in pr}, "num1", "TURNOVERS BELOW EXPECTED (INTS + LOST FUMBLES)"),
                           f"Expected = interception-worthy throws x league INT rate + fumbles x league lost rate · {short_name(nm)}: {x['worthy']:.0f} worthy throws, {x['fum']:.0f} fumbles",
                           SRC_FTN)
+
+    def qb_badthrow(self, a, b):
+        tab = self.T.get("qb_badthrow")
+        pr = self._pair(tab, a, b) if tab is not None else []
+        if not pr:
+            return None
+        rush = self.tt.get("pressure")
+
+        def rz(t):
+            z = S.zscore(rush.deff, b if t == a else a, 1) if rush is not None else np.nan
+            return 0.0 if np.isnan(z) else z
+        own, ot = max(pr, key=lambda x: abs(_z(tab, x[0])) * (1 + 0.3 * max(rz(x[1]), 0)))
+        opp = b if ot == a else a
+        nm, v, z, n = self._name(own), float(tab.loc[own, "value_s"]), _z(tab, own), int(tab["value_s"].notna().sum())
+        r = _rank(tab, own)
+        rk, _ = self._team_rank("pressure", opp, "def", -1)
+        rush_txt = f"{poss(self.M[opp]['label'])} pass rush ranks {ordinal(rk)}." if rk else "Protection has to hold up."
+        if z >= 0:
+            l1 = f"{nm} makes a bad throw on {fmt(v, 'pct')} of passes, {nth(r, 'most', n)}."
+        else:
+            l1 = f"{nm} makes a bad throw on just {fmt(v, 'pct')} of passes, {nth(n + 1 - r, 'fewest', n)}."
+        return self._card(f"qb_badthrow:{own}", ot, 0.85 * abs(z) * (1 + 0.3 * max(rz(ot), 0)), l1, rush_txt,
+                          f"Every QB with 100+ attempts ({n}), {self.game['span']}.",
+                          self._strip(tab, own, {p for p, _ in pr}, "pct", "BAD THROW RATE (PER PASS ATTEMPT)"),
+                          f"Bad throws as charted by PFR · recency-weighted · {short_name(nm)}: n={int(tab.loc[own, 'n'])} attempts", SRC_PFR)
 
     def rb_ryoe(self, a, b):
         tab = self.T.get("rb_ryoe")

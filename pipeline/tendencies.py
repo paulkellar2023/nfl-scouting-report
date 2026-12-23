@@ -3,7 +3,7 @@ and whether an offense leans pass or run vs. which one the defense is weaker aga
 import numpy as np
 import pandas as pd
 
-from . import stats as S
+from . import health, stats as S
 from .text import ordinal, possessive as poss, nth
 
 SRC = "NFLVERSE PLAY-BY-PLAY"
@@ -57,6 +57,10 @@ def tables(plays, tpls):
             out["wr1_catch"] = r[r["top"] == 1].groupby("defteam")["complete_pass"].mean()
             out["wr1_share"] = (r["cur"] * r["w"]).groupby(r["posteam"]).sum() / r["w"].groupby(r["posteam"]).sum()
             out["wr1_name"] = cur["receiver_player_id"].map(nm)
+    try:
+        out.update(_wind(plays))
+    except Exception as e:  # wind split is optional: never fail the build
+        health.warn(f"wind: pass split unavailable ({type(e).__name__}: {str(e)[:120]}); wind card skipped")
     tp = {t.id: t for t in tpls}
     nt = plays[plays["neutral"]]
     if "xpass" in nt.columns and nt["xpass"].notna().mean() > 0.5 and "pass_epa" in tp and "rush_epa" in tp:
@@ -66,6 +70,29 @@ def tables(plays, tpls):
         out["split"] = ((pa - pa.mean()) / pa.std() - (ra - ra.mean()) / ra.std()).dropna()
         out["pass_allowed"], out["rush_allowed"] = pa, ra
     return out
+
+
+WIND_MPH, WIND_MIN_N = 15, 30
+
+
+def _wind(plays):
+    """Pass EPA per dropback by team in windy (15+ mph) vs. calm outdoor games, from the pbp wind and roof columns."""
+    if not {"wind", "roof"} <= set(plays.columns):
+        health.warn("wind: pbp has no wind or roof column; wind card skipped")
+        return {}
+    d = plays[plays["eff"] & plays["dropback"] & plays["epa"].notna()].copy()
+    d["wind"] = pd.to_numeric(d["wind"], errors="coerce")
+    d = d[d["wind"].notna() & d["roof"].astype(str).str.lower().isin(["outdoors", "open"])]
+    if len(d) < 2000 or (d["wind"] >= WIND_MPH).sum() < 200:
+        health.warn("wind: too few windy dropbacks; wind card skipped")
+        return {}
+    hi = S.eb(S.agg(d[d["wind"] >= WIND_MPH], "posteam", "epa"), WIND_MIN_N)
+    lo = S.eb(S.agg(d[d["wind"] < WIND_MPH], "posteam", "epa"), WIND_MIN_N)
+    drop = (lo["value_s"] - hi["value_s"]).dropna()
+    if len(drop) < 8:
+        return {}
+    return {"wind_calm": lo["value_s"], "wind_windy": hi["value_s"], "wind_drop": drop,
+            "wind_n": hi["n"], "wind_lg": (float(d[d["wind"] < WIND_MPH]["epa"].mean()), float(d[d["wind"] >= WIND_MPH]["epa"].mean()))}
 
 
 def _card(cid, phase, owner, score, t1, t2, sub, chart, note):
@@ -183,3 +210,35 @@ def wr1_card(X, a, b, M, game):
                   "rows": [{"team": t, "a": round(float(v), 4), "b": round(float(X["wr1_other"][t]), 4)}
                            for t, v in d.items() if t in X["wr1_other"].index]},
                  f"EPA over each receiver's own average (adjusts for facing elite receivers) · top receiver = most recency-weighted targets · catch rate allowed to top receivers {round(100 * catch)}% · garbage time removed · defense EPA shrunk to league mean")
+
+
+def wind_card(X, a, b, M, game):
+    if "wind_drop" not in X:
+        return None
+    dr = X["wind_drop"]
+    best = None
+    for t, o in ((a, b), (b, a)):
+        z = _z(dr, t)
+        if np.isnan(z) or abs(z) < 0.7:
+            continue
+        sc = abs(z)
+        if best is None or sc > best[0]:
+            best = (sc, t, o, z)
+    if best is None:
+        return None
+    sc, t, o, z = best
+    A, B = M[t]["label"], M[o]["label"]
+    r, _ = _rk(dr, t, high=z > 0)
+    calm_lg, windy_lg = X["wind_lg"]
+    lgdrop = calm_lg - windy_lg
+    v = float(dr[t])
+    t1 = (f"Wind hurts {poss(A)} passing by {v:.2f} EPA per dropback, {nth(r, 'most')}." if z > 0 else
+          f"Wind barely slows {poss(A)} passing ({-v:+.2f} EPA per dropback), {nth(r, 'least')}.")
+    t2 = f"The league loses {lgdrop:.2f} per dropback in 15+ mph games. {B} is up next."
+    return _card(f"wind:{t}", "wind", t, sc, t1, t2,
+                 f"Pass EPA per dropback in calm games (filled) vs. 15+ mph games (open), outdoor games only, {game['span']}.",
+                 {"type": "dumbbell", "fmt": "epa", "hl": t, "la": "CALM (UNDER 15 MPH)", "lb": "WINDY (15+ MPH)",
+                  "ll": "\u2190 WORSE PASSING", "lr": "BETTER PASSING \u2192",
+                  "rows": [{"team": k, "a": round(float(X["wind_calm"][k]), 4), "b": round(float(X["wind_windy"][k]), 4)}
+                           for k in dr.index]},
+                 f"Garbage time removed · dropbacks incl. sacks and scrambles · both values shrunk to league mean · at least {WIND_MIN_N} windy dropbacks · {int(X['wind_n'].get(t, 0))} for this team")
