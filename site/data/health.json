@@ -1,6 +1,6 @@
 {
  "status": "warn",
- "checked": "2026-12-23T20:47Z",
+ "checked": "2026-12-24T05:58Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
   "wind: too few windy dropbacks; wind card skipped"
@@ -39,6 +39,21 @@
    "Tucker Kraft": "roster status RES",
    "Elijah Mitchell": "roster status CUT",
    "Jalen Hurts": "roster status RES"
+  },
+  "bench_skips": {
+   "Tyson Bagent": "backup QB",
+   "Ollie Gordon II": "11% of snaps in his team's last 3 games",
+   "Justin Jefferson": "0% of snaps in his team's last 3 games",
+   "Tyler Shough": "backup QB",
+   "Drake Maye": "backup QB",
+   "Tim Patrick": "6% of snaps in his team's last 3 games",
+   "Brandin Cooks": "0% of snaps in his team's last 3 games",
+   "Jake Ferguson": "0% of snaps in his team's last 3 games",
+   "Bryce Lance": "1% of snaps in his team's last 3 games",
+   "Parker Washington": "21% of snaps in his team's last 3 games",
+   "Jalon Daniels": "backup QB",
+   "MarShawn Lloyd": "0% of snaps in his team's last 3 games",
+   "Mitchell Tinsley": "7% of snaps in his team's last 3 games"
   },
   "extras": [
    "box_def",
@@ -111,19 +126,13 @@
    "published": 87,
    "walk": 222
   },
-  "email_images": 9,
-  "email": {
-   "created": 1,
-   "total": 1,
-   "status": "about_to_send"
-  },
   "games": 16,
   "projected_games": 32,
   "summaries": {
-   "llm": 16,
+   "llm": 11,
    "rule": 0,
    "kept": 0,
-   "cached": 0
+   "cached": 5
   },
   "luck": {
    "turnover_adjusted": true,
