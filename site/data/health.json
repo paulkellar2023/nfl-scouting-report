@@ -1,6 +1,6 @@
 {
  "status": "warn",
- "checked": "2026-12-24T05:58Z",
+ "checked": "2026-12-24T22:00Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
   "wind: too few windy dropbacks; wind card skipped"
@@ -23,16 +23,21 @@
   "injury_skips": {
    "Puka Nacua": "roster status RES",
    "Daniel Jones": "roster status DEV",
+   "Bucky Irving": "Out last week, still on the report",
    "De'Von Achane": "roster status RES",
    "Theo Wease Jr.": "roster status DEV",
    "Terry McLaurin": "roster status RES",
    "Michael Wilson": "roster status RES",
+   "Tyler Shough": "Out last week, still on the report",
    "Jeremiyah Love": "roster status RES",
    "A.J. Brown": "roster status RES",
+   "Drake Maye": "Out last week, still on the report",
    "Xavier Legette": "roster status RES",
    "Chimere Dike": "roster status RES",
    "Kendre Miller": "roster status DEV",
+   "Jake Ferguson": "roster status RES",
    "Chris Moore": "roster status DEV",
+   "Trevor Lawrence": "Out last week, still on the report",
    "TreVeyon Henderson": "roster status RES",
    "Pierre Strong": "roster status DEV",
    "Wan'Dale Robinson": "roster status RES",
@@ -41,14 +46,12 @@
    "Jalen Hurts": "roster status RES"
   },
   "bench_skips": {
+   "Tanner McKee": "12% of snaps in his team's last 3 games",
    "Tyson Bagent": "backup QB",
    "Ollie Gordon II": "11% of snaps in his team's last 3 games",
    "Justin Jefferson": "0% of snaps in his team's last 3 games",
-   "Tyler Shough": "backup QB",
-   "Drake Maye": "backup QB",
    "Tim Patrick": "6% of snaps in his team's last 3 games",
    "Brandin Cooks": "0% of snaps in his team's last 3 games",
-   "Jake Ferguson": "0% of snaps in his team's last 3 games",
    "Bryce Lance": "1% of snaps in his team's last 3 games",
    "Parker Washington": "21% of snaps in his team's last 3 games",
    "Jalon Daniels": "backup QB",
@@ -74,10 +77,10 @@
   ],
   "roster_moves": {
    "Jimmy Horn Jr.": "CAR->CLE",
-   "Cooper Rush": "ATL->TB",
-   "Ryan Miller": "MIA->NE",
-   "Jared Wayne": "HOU->MIA",
+   "Cooper Rush": "ATL->PIT",
    "Odell Beckham Jr.": "NYG->MIN",
+   "Jared Wayne": "HOU->MIA",
+   "Ryan Miller": "MIA->NE",
    "Craig Reynolds": "WAS->TB",
    "Hayden Rucci": "LAC->PHI",
    "Marquez Valdes-Scantling": "LAC->DAL",
@@ -129,10 +132,10 @@
   "games": 16,
   "projected_games": 32,
   "summaries": {
-   "llm": 11,
+   "llm": 16,
    "rule": 0,
    "kept": 0,
-   "cached": 5
+   "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
