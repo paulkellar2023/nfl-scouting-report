@@ -1,6 +1,6 @@
 {
  "status": "warn",
- "checked": "2026-12-24T22:00Z",
+ "checked": "2026-12-27T20:36Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
   "wind: too few windy dropbacks; wind card skipped"
@@ -21,40 +21,39 @@
    "ftn": true
   },
   "injury_skips": {
-   "Puka Nacua": "roster status RES",
-   "Daniel Jones": "roster status DEV",
-   "Bucky Irving": "Out last week, still on the report",
-   "De'Von Achane": "roster status RES",
-   "Theo Wease Jr.": "roster status DEV",
-   "Terry McLaurin": "roster status RES",
-   "Michael Wilson": "roster status RES",
-   "Tyler Shough": "Out last week, still on the report",
-   "Jeremiyah Love": "roster status RES",
-   "A.J. Brown": "roster status RES",
-   "Drake Maye": "Out last week, still on the report",
-   "Xavier Legette": "roster status RES",
    "Chimere Dike": "roster status RES",
+   "Mike Evans": "Out",
    "Kendre Miller": "roster status DEV",
    "Jake Ferguson": "roster status RES",
+   "Chase Brown": "roster status INA",
    "Chris Moore": "roster status DEV",
+   "Tyler Shough": "roster status INA",
+   "Bijan Robinson": "roster status INA",
+   "Bryce Lance": "roster status INA",
+   "Xavier Legette": "roster status RES",
    "Trevor Lawrence": "Out last week, still on the report",
+   "Theo Wease Jr.": "roster status DEV",
+   "A.J. Brown": "roster status RES",
    "TreVeyon Henderson": "roster status RES",
+   "Tim Patrick": "roster status INA",
+   "Bucky Irving": "roster status INA",
+   "Puka Nacua": "roster status RES",
    "Pierre Strong": "roster status DEV",
    "Wan'Dale Robinson": "roster status RES",
+   "Michael Wilson": "roster status RES",
    "Tucker Kraft": "roster status RES",
+   "Drake Maye": "roster status INA",
    "Elijah Mitchell": "roster status CUT",
    "Jalen Hurts": "roster status RES"
   },
   "bench_skips": {
-   "Tanner McKee": "12% of snaps in his team's last 3 games",
-   "Tyson Bagent": "backup QB",
-   "Ollie Gordon II": "11% of snaps in his team's last 3 games",
-   "Justin Jefferson": "0% of snaps in his team's last 3 games",
-   "Tim Patrick": "6% of snaps in his team's last 3 games",
    "Brandin Cooks": "0% of snaps in his team's last 3 games",
-   "Bryce Lance": "1% of snaps in his team's last 3 games",
+   "Daniel Jones": "0% of snaps in his team's last 3 games",
    "Parker Washington": "21% of snaps in his team's last 3 games",
+   "Justin Jefferson": "0% of snaps in his team's last 3 games",
    "Jalon Daniels": "backup QB",
+   "Tyson Bagent": "backup QB",
+   "Tanner McKee": "12% of snaps in his team's last 3 games",
    "MarShawn Lloyd": "0% of snaps in his team's last 3 games",
    "Mitchell Tinsley": "7% of snaps in his team's last 3 games"
   },
@@ -94,7 +93,7 @@
    "Gregory Desrosiers": "NYG->LAC"
   },
   "nfl4th": {
-   "plays": 3408
+   "plays": 3499
   },
   "visuals": [
    "att",
@@ -119,8 +118,8 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 32,
-   "sites": 18,
+   "games": 36,
+   "sites": 17,
    "failed": 0
   },
   "recap": "llm",
@@ -132,9 +131,9 @@
   "games": 16,
   "projected_games": 32,
   "summaries": {
-   "llm": 16,
+   "llm": 4,
    "rule": 0,
-   "kept": 0,
+   "kept": 12,
    "cached": 0
   },
   "luck": {
