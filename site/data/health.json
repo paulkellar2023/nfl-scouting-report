@@ -1,6 +1,6 @@
 {
  "status": "warn",
- "checked": "2026-12-27T20:36Z",
+ "checked": "2026-12-27T23:42Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
   "wind: too few windy dropbacks; wind card skipped"
@@ -21,8 +21,6 @@
    "ftn": true
   },
   "injury_skips": {
-   "Chimere Dike": "roster status RES",
-   "Mike Evans": "Out",
    "Kendre Miller": "roster status DEV",
    "Jake Ferguson": "roster status RES",
    "Chase Brown": "roster status INA",
@@ -40,14 +38,15 @@
    "Puka Nacua": "roster status RES",
    "Pierre Strong": "roster status DEV",
    "Wan'Dale Robinson": "roster status RES",
+   "Chimere Dike": "roster status RES",
    "Michael Wilson": "roster status RES",
+   "Mike Evans": "Out",
    "Tucker Kraft": "roster status RES",
    "Drake Maye": "roster status INA",
    "Elijah Mitchell": "roster status CUT",
    "Jalen Hurts": "roster status RES"
   },
   "bench_skips": {
-   "Brandin Cooks": "0% of snaps in his team's last 3 games",
    "Daniel Jones": "0% of snaps in his team's last 3 games",
    "Parker Washington": "21% of snaps in his team's last 3 games",
    "Justin Jefferson": "0% of snaps in his team's last 3 games",
@@ -55,7 +54,8 @@
    "Tyson Bagent": "backup QB",
    "Tanner McKee": "12% of snaps in his team's last 3 games",
    "MarShawn Lloyd": "0% of snaps in his team's last 3 games",
-   "Mitchell Tinsley": "7% of snaps in his team's last 3 games"
+   "Mitchell Tinsley": "7% of snaps in his team's last 3 games",
+   "Brandin Cooks": "0% of snaps in his team's last 3 games"
   },
   "extras": [
    "box_def",
@@ -118,7 +118,7 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 36,
+   "games": 34,
    "sites": 17,
    "failed": 0
   },
@@ -131,10 +131,10 @@
   "games": 16,
   "projected_games": 32,
   "summaries": {
-   "llm": 4,
+   "llm": 1,
    "rule": 0,
-   "kept": 12,
-   "cached": 0
+   "kept": 14,
+   "cached": 1
   },
   "luck": {
    "turnover_adjusted": true,
