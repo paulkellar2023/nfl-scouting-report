@@ -1,6 +1,6 @@
 {
  "status": "warn",
- "checked": "2026-12-27T23:42Z",
+ "checked": "2026-12-28T06:00Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
   "wind: too few windy dropbacks; wind card skipped"
@@ -21,14 +21,14 @@
    "ftn": true
   },
   "injury_skips": {
-   "Kendre Miller": "roster status DEV",
-   "Jake Ferguson": "roster status RES",
    "Chase Brown": "roster status INA",
    "Chris Moore": "roster status DEV",
    "Tyler Shough": "roster status INA",
    "Bijan Robinson": "roster status INA",
    "Bryce Lance": "roster status INA",
    "Xavier Legette": "roster status RES",
+   "Kendre Miller": "roster status DEV",
+   "Jake Ferguson": "roster status RES",
    "Trevor Lawrence": "Out last week, still on the report",
    "Theo Wease Jr.": "roster status DEV",
    "A.J. Brown": "roster status RES",
@@ -77,9 +77,9 @@
   "roster_moves": {
    "Jimmy Horn Jr.": "CAR->CLE",
    "Cooper Rush": "ATL->PIT",
-   "Odell Beckham Jr.": "NYG->MIN",
-   "Jared Wayne": "HOU->MIA",
    "Ryan Miller": "MIA->NE",
+   "Jared Wayne": "HOU->MIA",
+   "Odell Beckham Jr.": "NYG->MIN",
    "Craig Reynolds": "WAS->TB",
    "Hayden Rucci": "LAC->PHI",
    "Marquez Valdes-Scantling": "LAC->DAL",
@@ -118,11 +118,11 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 34,
+   "games": 33,
    "sites": 17,
    "failed": 0
   },
-  "recap": "llm",
+  "recap": "cached",
   "recaps": {
    "graded": 0,
    "published": 87,
@@ -133,8 +133,8 @@
   "summaries": {
    "llm": 1,
    "rule": 0,
-   "kept": 14,
-   "cached": 1
+   "kept": 15,
+   "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
