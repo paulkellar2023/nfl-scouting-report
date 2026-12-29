@@ -1,14 +1,15 @@
 {
  "status": "warn",
- "checked": "2026-12-29T04:41Z",
+ "checked": "2026-12-29T22:13Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
   "wind: too few windy dropbacks; wind card skipped"
  ],
  "errors": [],
  "info": {
+  "data_freshness_hours": {},
   "week": 17,
-  "plays": 29240,
+  "plays": 29359,
   "flags": {
    "ftn": true,
    "pressure": "proxy",
@@ -20,35 +21,78 @@
    "part": false,
    "ftn": true
   },
+  "depth_qb1": {
+   "teams": 32,
+   "differs_from_starter": [
+    "ATL",
+    "NE",
+    "NO",
+    "PIT"
+   ]
+  },
   "injury_skips": {
-   "Chase Brown": "roster status INA",
-   "Tyler Shough": "roster status INA",
-   "Bijan Robinson": "roster status INA",
-   "Bryce Lance": "roster status INA",
+   "Daniel Jones": "roster status DEV",
+   "Tyler Shough": "Out in week 16, no report yet",
+   "Bijan Robinson": "Out in week 16, no report yet",
    "Xavier Legette": "roster status RES",
    "Kendre Miller": "roster status DEV",
-   "Jake Ferguson": "roster status RES",
    "Terry McLaurin": "roster status RES",
    "Theo Wease Jr.": "roster status DEV",
    "A.J. Brown": "roster status RES",
-   "Tim Patrick": "roster status INA",
-   "Bucky Irving": "roster status INA",
+   "Bucky Irving": "Out in week 16, no report yet",
    "Puka Nacua": "roster status RES",
    "Pierre Strong": "roster status DEV",
    "Chimere Dike": "roster status RES",
    "Michael Wilson": "roster status RES",
    "Saquon Barkley": "roster status RES",
-   "Mike Evans": "roster status INA",
+   "Mike Evans": "Out in week 16, no report yet",
    "Tucker Kraft": "roster status RES",
-   "Drake Maye": "roster status INA",
+   "Drake Maye": "Out in week 16, no report yet",
    "Elijah Mitchell": "roster status CUT",
-   "Jalen Hurts": "roster status RES"
+   "Jalen Hurts": "roster status RES",
+   "Jake Ferguson": "roster status RES"
   },
   "bench_skips": {
+   "Samaje Perine": "depth chart RB2, not a projected starter",
+   "Andrei Iosivas": "depth chart WR3, not a projected starter",
+   "Spencer Rattler": "depth chart QB2, not a projected starter",
+   "Jordyn Tyson": "depth chart WR2, not a projected starter",
+   "Bryce Lance": "0% of snaps in his team's last 3 games",
+   "Emanuel Wilson": "depth chart RB2, not a projected starter",
+   "Anthony Gould": "depth chart WR2, not a projected starter",
+   "Devin Singletary": "3% of snaps in his team's last 3 games",
+   "Jakobi Meyers": "depth chart WR2, not a projected starter",
+   "Antonio Williams": "depth chart WR2, not a projected starter",
+   "Xavier Worthy": "depth chart WR2, not a projected starter",
+   "Khalil Shakir": "depth chart WR2, not a projected starter",
+   "Kaytron Allen": "depth chart RB2, not a projected starter",
+   "Tommy DeVito": "depth chart QB2, not a projected starter",
+   "Jaylen Waddle": "depth chart WR2, not a projected starter",
+   "DeMario Douglas": "depth chart WR3, not a projected starter",
    "Efton Chism III": "22% of snaps in his team's last 3 games",
    "Justin Jefferson": "0% of snaps in his team's last 3 games",
+   "Adonai Mitchell": "depth chart WR2, not a projected starter",
+   "Braelon Allen": "depth chart RB2, not a projected starter",
+   "Tim Patrick": "0% of snaps in his team's last 3 games",
+   "Kyren Williams": "depth chart RB2, not a projected starter",
    "Chris Godwin Jr.": "24% of snaps in his team's last 3 games",
-   "Tyson Bagent": "backup QB"
+   "Germie Bernard": "depth chart WR2, not a projected starter",
+   "Reggie Virgil": "depth chart WR2, not a projected starter",
+   "Kyle Monangai": "depth chart RB2, not a projected starter",
+   "Luther Burden III": "depth chart WR2, not a projected starter",
+   "Tyson Bagent": "backup QB",
+   "Sam Roush": "depth chart TE2, not a projected starter",
+   "Makai Lemon": "depth chart WR2, not a projected starter",
+   "Eli Stowers": "depth chart TE2, not a projected starter",
+   "Xavier Hutchinson": "depth chart WR3, not a projected starter",
+   "Matthew Golden": "depth chart WR2, not a projected starter",
+   "Tyler Allgeier": "depth chart RB2, not a projected starter",
+   "Ja'Kobi Lane": "depth chart WR2, not a projected starter",
+   "Tee Higgins": "depth chart WR2, not a projected starter",
+   "Jalen Nailor": "depth chart WR2, not a projected starter",
+   "Jalen Coker": "depth chart WR2, not a projected starter",
+   "Jordan Watkins": "depth chart WR5, not a projected starter",
+   "Tyrell Shavers": "depth chart WR4, not a projected starter"
   },
   "extras": [
    "box_def",
@@ -71,21 +115,24 @@
    "Jimmy Horn Jr.": "CAR->CLE",
    "Cooper Rush": "ATL->PIT",
    "Odell Beckham Jr.": "NYG->MIN",
-   "Ryan Miller": "MIA->NE",
    "Jared Wayne": "HOU->MIA",
+   "Ryan Miller": "MIA->NE",
    "Craig Reynolds": "WAS->TB",
-   "Marquez Valdes-Scantling": "LAC->DAL",
    "Hayden Rucci": "LAC->PHI",
+   "Marquez Valdes-Scantling": "LAC->DAL",
    "Jaleel McLaughlin": "CLE->LAC",
    "Dameon Pierce": "PHI->CHI",
    "Jaydon Blue": "PHI->NO",
-   "Pierre Strong": "GB->PIT",
    "LaJohntay Wester": "BAL->NYG",
+   "Pierre Strong": "GB->PIT",
    "Devin Duvernay": "ARI->BAL",
    "Gregory Desrosiers": "NYG->LAC"
   },
   "nfl4th": {
-   "plays": 3652
+   "plays": 3670
+  },
+  "ol_continuity": {
+   "teams": 32
   },
   "visuals": [
    "att",
@@ -101,6 +148,7 @@
   "phase4": {
    "special": [
     "bot",
+    "bot_boot",
     "bot_lost",
     "fg",
     "go",
@@ -116,9 +164,15 @@
   },
   "recap": "llm",
   "recaps": {
-   "graded": 15,
-   "published": 102,
+   "graded": 1,
+   "published": 103,
    "walk": 238
+  },
+  "email_images": 9,
+  "email": {
+   "created": 1,
+   "total": 1,
+   "status": "draft"
   },
   "games": 16,
   "projected_games": 16,
@@ -133,7 +187,7 @@
    "fumbles_in_data": true,
    "cv_ll": {
     "raw": 0.6283,
-    "adjusted": 0.6267
+    "adjusted": 0.6266
    }
   },
   "model": {
@@ -141,7 +195,16 @@
    "alpha": 0.1,
    "sigma": 12.0,
    "hfa": 1.68,
-   "n_train": 2801
+   "n_train": 2801,
+   "shadow": {
+    "events": 4718,
+    "nonzero_share": 0.084,
+    "coef_pts_per_sd": 0.27,
+    "cv_ll": {
+     "base": 0.6266,
+     "with_roster": 0.6267
+    }
+   }
   }
  }
 }
