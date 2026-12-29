@@ -23,6 +23,9 @@ def build_tables(plays, flags, X=None):
          "rec_yacoe": S.eb(S.agg(att[att["yacoe"].notna()], "receiver_player_id", "yacoe"), 20)}
     T["qb_prate"] = S.eb(S.agg(db, "qb_id", "pressure"), 120)
     T["qb_clean"] = S.eb(S.agg(db[db["pressure"] == 0], "qb_id", "epa"), 80)
+    if flags["pressure"] != "participation" and X and len(X.get("qb_prate_pfr", ())) >= 8:
+        T["qb_prate"] = X["qb_prate_pfr"]
+        T["qb_prate"].attrs["src"] = "pfr"
     if flags["coverage"]:
         T["qb_man"] = S.eb(S.agg(att[att["man"] == 1], "passer_player_id", "epa"), 40)
         T["qb_zone"] = S.eb(S.agg(att[att["man"] == 0], "passer_player_id", "epa"), 60)
@@ -189,12 +192,14 @@ class Cards:
             l2 = f"{poss(self.M[opp]['label'])} pass rush ranks {ordinal(rk)}." if rk else "His clean-pocket play is average."
         hl = {p for p, _ in pr}
         pts = self._xy(tp, tc, hl)
-        plab = "PRESSURE RATE" if self.ctx["flags"]["pressure"] == "participation" else "QB HIT + SACK RATE"
+        part, pfr = self.ctx["flags"]["pressure"] == "participation", tp.attrs.get("src") == "pfr"
+        plab = "PRESSURE RATE" if part or pfr else "QB HIT + SACK RATE"
+        ylab, ysub = ("EPA FROM A CLEAN POCKET", "per dropback, no pressure") if part else ("EPA WITHOUT A HIT OR SACK", "per dropback")
         sc = max(abs(zc), abs(zp)) + (0.4 if (zc > 0.5 and zp > 0.5) else 0)
-        src = f"{SRC_PBP} · {SRC_PART}" if self.ctx["flags"]["pressure"] == "participation" else SRC_PBP
+        src = f"{SRC_PBP} · {SRC_PART}" if part else f"{SRC_PBP} · {SRC_PFR}" if pfr else SRC_PBP
         return self._card(f"qb_pressure:{own}", ot, sc, l1, l2, f"Every QB with 120+ dropbacks, {self.game['span']}. Dashed lines = QB median.",
                           {"type": "pscatter", "pts": pts, "fmt_x": "pct", "fmt_y": "epa", "x_label": plab,
-                           "x_sub": "% of dropbacks", "y_label": "EPA FROM A CLEAN POCKET", "y_sub": "per dropback, no pressure",
+                           "x_sub": "% of dropbacks", "y_label": ylab, "y_sub": ysub,
                            "med": [_r(float(np.median([p['x'] for p in pts]))), _r(float(np.median([p['y'] for p in pts])))],
                            "quad": ("GOOD WHEN CLEAN, OFTEN CLEAN", "GOOD WHEN CLEAN, RARELY CLEAN",
                                     "STRUGGLES CLEAN, OFTEN CLEAN", "STRUGGLES CLEAN, RARELY CLEAN")},

@@ -124,6 +124,13 @@ def tables(x, plays, sched, season, week, pfr_ids=None):
         b["player_gsis_id"] = b["pfr_player_id"].map(pfr_ids)
         b = b[b["player_gsis_id"].notna()]
         b["bt_rate"] = pd.to_numeric(b["passing_bad_throws"], errors="coerce") / pd.to_numeric(b["pass_attempts"], errors="coerce")
+        if len(b) and "times_pressured" in b.columns:  # charted pressures per dropback, per QB (in-season; participation is not)
+            dbk = plays[plays["dropback"] & plays["qb_id"].notna()].groupby(["qb_id", "week"]).size().rename("dbk")
+            pq = b.assign(tp=pd.to_numeric(b["times_pressured"], errors="coerce")).groupby(["player_gsis_id", "week"]) \
+                .agg(tp=("tp", "sum"), rw=("rw", "first")).join(dbk.rename_axis(["player_gsis_id", "week"])).reset_index()
+            pq = pq[pq["dbk"] > 0].assign(rate=lambda x: x["tp"] / x["dbk"])
+            if len(pq):
+                out["qb_prate_pfr"] = _player(pq, "rate", "dbk", 120)
         if len(b):
             out["qb_badthrow"] = _player(b, "bt_rate", "pass_attempts", 100)
             if "pfr_player_name" in b.columns:
@@ -187,7 +194,8 @@ def tables(x, plays, sched, season, week, pfr_ids=None):
         q["qbr_total"], q["qb_plays"] = pd.to_numeric(q["qbr_total"], errors="coerce"), pd.to_numeric(q["qb_plays"], errors="coerce")
         q = q[q["qbr_total"].notna() & (q["qb_plays"] > 0)]
         q["wv"] = q["qbr_total"] * q["qb_plays"]
-        g = q.groupby(["name_display", "team"]).agg(wv=("wv", "sum"), n=("qb_plays", "sum")).reset_index()
+        keys = ["name_display", "team"] + (["gsis_id"] if "gsis_id" in q.columns else [])
+        g = q.groupby(keys, dropna=False).agg(wv=("wv", "sum"), n=("qb_plays", "sum")).reset_index()
         g = g[g["n"] >= 100]
         g["value"] = g["wv"] / g["n"]
         g["value_s"] = g["value"]

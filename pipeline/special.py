@@ -5,7 +5,7 @@ import pandas as pd
 
 from . import stats as S
 from .config import HALF_LIFE_WEEKS
-from .text import ordinal, possessive as poss
+from .text import nth, ordinal, possessive as poss
 
 SRC = "NFLVERSE PLAY-BY-PLAY"
 ST_TYPES = {"punt", "kickoff", "field_goal", "extra_point"}
@@ -14,6 +14,9 @@ ST_TYPES = {"punt", "kickoff", "field_goal", "extra_point"}
 BOT_URL = "https://github.com/nflverse/nfl4th/releases/download/nfl4th_infrastructure/pre_computed_go_boost.rds"
 BOT_GO = 1.0  # "bot says go" = going for it adds at least 1 win-probability point
 SRC_BOT = "NFL4TH (BEN BALDWIN) · NFLVERSE PLAY-BY-PLAY"
+SRC_SNAP = "PRO FOOTBALL REFERENCE SNAP COUNTS VIA NFLVERSE"
+OL_POS = {"T", "G", "C", "OT", "OG", "OL", "LT", "RT", "LG", "RG"}
+BOOT_MIN = 0.8  # with nfl4th 2.0 refits: a "go" call counts only when 80%+ of refits agree
 
 
 def load_bot(season):
@@ -34,7 +37,8 @@ def load_bot(season):
             df = next(iter(pyreadr.read_r(f.name).values()))
         if not {"game_id", "play_id", "go_boost"} <= set(df.columns):
             raise ValueError(f"unexpected columns {list(df.columns)[:12]}")
-        df = df[df["game_id"].astype(str).str.startswith(str(season))][["game_id", "play_id", "go_boost"]]
+        keep = ["game_id", "play_id", "go_boost"] + [c for c in ("boot_pct", "go_boost_lo", "go_boost_hi") if c in df.columns]
+        df = df[df["game_id"].astype(str).str.startswith(str(season))][keep]
         if df.empty:
             raise ValueError(f"no {season} plays yet")
         gb = pd.to_numeric(df["go_boost"], errors="coerce")
@@ -111,6 +115,9 @@ def tables(pbp, season, week, bot=None):
         if len(f) > 100:
             f["went"] = f["play_type"].isin(["pass", "run"]).astype(float)
             yes = f[f["go_boost"] >= BOT_GO]
+            if "boot_pct" in f.columns:  # nfl4th 2.0: drop calls the model's refits disagree on
+                yes = yes[pd.to_numeric(yes["boot_pct"], errors="coerce").fillna(1) >= BOOT_MIN]
+                out["bot_boot"] = True
             out["bot"] = S.eb(S.agg(yes.assign(y=yes["went"]), "posteam", "y"), 8)
             # Win probability left on the table: skipped a go the bot liked, or went when it said kick.
             f["lost"] = np.where(f["went"] == 1, np.clip(-f["go_boost"], 0, None), np.clip(f["go_boost"], 0, None))
@@ -203,7 +210,8 @@ def bot_card(T, a, b, M, game):
     c = _card(f"fourth:{own}", "fourth", own, 0.75 * max(abs(za), abs(zb)), t1, t2,
               f"Share of 4th downs where going for it adds at least {BOT_GO:.0f} win-probability point (nfl4th) that the team went for, {game['span']}.",
               _bars(tab, (a, b), "pct", "GO RATE WHEN THE BOT SAYS GO"),
-              "nfl4th go_boost by Ben Baldwin · recency-weighted · shrunk to league mean · cost = win probability given up vs. the bot's call")
+              "nfl4th go_boost by Ben Baldwin · recency-weighted · shrunk to league mean · cost = win probability given up vs. the bot's call"
+              + (f" · go calls counted only when {int(BOOT_MIN * 100)}%+ of the model's refits agree" if T.get("bot_boot") else ""))
     c["source"] = SRC_BOT
     return c
 
@@ -229,3 +237,54 @@ def fourth_card(T, a, b, M, game):
                  f"Go rate on 4th and 1-2 at or past their own 40, win probability 10-90%, {game['span']}.",
                  _bars(tab, (a, b), "pct", "4TH-AND-SHORT GO RATE"),
                  "Outside the last 2 minutes of each half · recency-weighted · shrunk to league mean")
+
+
+def ol_table(snaps, season, week):
+    """Per team: distinct starting offensive lines this season and the current streak of games with the same five.
+    A team's starting five in a game = its 5 offensive linemen with the most offensive snaps."""
+    need = {"season", "week", "team", "player", "position", "offense_snaps"}
+    if snaps is None or not len(snaps) or not need <= set(snaps.columns):
+        return None
+    d = snaps[(snaps["season"] == season) & (snaps["week"] < week) & snaps["position"].isin(OL_POS)].copy()
+    if "game_type" in d.columns:
+        d = d[d["game_type"] == "REG"]
+    d["offense_snaps"] = pd.to_numeric(d["offense_snaps"], errors="coerce").fillna(0)
+    d = d[d["offense_snaps"] > 0].sort_values("offense_snaps", ascending=False)
+    five = d.groupby(["team", "week"]).head(5).groupby(["team", "week"])["player"].agg(lambda x: frozenset(x) if len(x) == 5 else None)
+    rows = {}
+    for t, g in five.dropna().groupby(level=0):
+        lines = list(g.sort_index(level=1).values)
+        streak = 1
+        while streak < len(lines) and lines[-1 - streak] == lines[-1]:
+            streak += 1
+        rows[t] = {"value": float(len(set(lines))), "streak": streak, "games": len(lines)}
+    if len(rows) < 20:
+        return None
+    tab = pd.DataFrame.from_dict(rows, orient="index")
+    tab["value_s"] = tab["value"]
+    return tab
+
+
+def ol_card(tab, a, b, M, game):
+    """Offensive line continuity: how many starting lines each team has used, and the current same-five streak."""
+    if tab is None or a not in tab.index or b not in tab.index:
+        return None
+    za, zb = S.zscore(tab, a), S.zscore(tab, b)
+    if np.isnan(za) or np.isnan(zb):
+        return None
+    own = a if abs(za) >= abs(zb) else b
+    oth = b if own == a else a
+    n = len(tab)
+    most = lambda t: int((tab["value"] > tab.loc[t, "value"]).sum()) + 1  # 1 = most lines used (ties share it)
+    lines = lambda t: int(tab.loc[t, "value"])
+    pl = lambda k: f"{k} starting line" + ("" if k == 1 else "s")
+    stk = lambda t: int(tab.loc[t, "streak"])
+    t1 = (f"{M[own]['label']} has started the same five offensive linemen for {stk(own)} straight games."
+          if stk(own) >= 4 else f"{M[own]['label']} has used {lines(own)} different starting offensive lines, {nth(most(own), 'most')}.")
+    t2 = f"{M[oth]['label']}: {pl(lines(oth))}, {stk(oth)}-game streak with the current five."
+    c = _card(f"olc:{own}", "unit", own, 0.55 * abs(za - zb), t1, t2,
+              f"Different starting fives used (the 5 linemen with the most snaps each game), {game['span']}.",
+              _bars(tab, (a, b), "int", "STARTING OFFENSIVE LINES USED"),
+              "Fewer lines = more continuity · starting five = top 5 offensive linemen by snaps in each game")
+    c["source"] = SRC_SNAP
+    return c

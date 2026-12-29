@@ -191,7 +191,10 @@ class Fantasy(Cards):
             nm = self._name(pid) if pid else None
             if not isinstance(nm, str):
                 continue
-            hit = tab[(tab.index == nm) & (tab["team"] == t)]
+            hit = tab[tab["gsis_id"] == pid] if "gsis_id" in tab.columns else tab.iloc[:0]
+            hit = hit[hit["team"] == t] if (hit["team"] == t).any() else hit
+            if not len(hit):
+                hit = tab[(tab.index == nm) & (tab["team"] == t)]
             if not len(hit):
                 last = nm.split()[-1]
                 hit = tab[(tab["team"] == t) & tab.index.str.endswith(last)]

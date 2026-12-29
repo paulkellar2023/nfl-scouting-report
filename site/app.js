@@ -26,6 +26,7 @@ function fmt(v, k) {
     case "pct_pm": return sgn(v * 100, 1) + "%";
     case "yds": return sgn(v, 1);
     case "num1": return v.toFixed(1);
+    case "int": return String(Math.round(v));
     case "sec": return v.toFixed(2) + "s";
     default: return v.toFixed(2);
   }

@@ -11,9 +11,33 @@ def _pd(x):
     return x.to_pandas() if hasattr(x, "to_pandas") else x
 
 
+META = {}  # dataset -> nflverse last-update time (nflreadpy get_metadata), for the freshness check
+
+
+def _updated(df):
+    """Last-update timestamp from nflreadpy's get_metadata, or None (older nflreadpy, pandas frame, no field)."""
+    try:
+        import nflreadpy as nfl
+        m = nfl.get_metadata(df)
+        items = m.to_dicts() if hasattr(m, "to_dicts") else [m] if isinstance(m, dict) else []
+        for row in items:
+            for k, v in row.items():
+                if any(w in str(k).lower() for w in ("updat", "timestamp", "modified")):
+                    ts = pd.to_datetime(v, errors="coerce", utc=True)
+                    if pd.notna(ts):
+                        return ts
+    except Exception:
+        pass
+    return None
+
+
 def _try(name, fn):
     try:
-        df = _pd(fn())
+        raw_df = fn()
+        ts = _updated(raw_df)
+        if ts is not None:
+            META[name] = ts
+        df = _pd(raw_df)
         log.info("loaded %s: %d rows", name, len(df))
         return df
     except Exception as e:  # source may be missing for the season

@@ -209,6 +209,20 @@ def ensure_bot(docs, pools, write):
     ensure_card(docs, pools, lambda cs: next((c for c in cs if c.get("source") == special.SRC_BOT), None), write, "nfl4th")
 
 
+FRESH_HOURS = {"injuries": 36, "depth_charts": 36, "rosters": 48, "snap_counts": 96, "transactions": 48}
+
+
+def fresh_check(meta):
+    """Warn in health.json when an in-season source has not updated recently (stale injury reports and depth
+    charts mean wrong player cards). Silent when nflreadpy gives no update times."""
+    now = pd.Timestamp.now(tz="UTC")
+    ages = {k: round((now - v).total_seconds() / 3600, 1) for k, v in meta.items()}
+    health.info("data_freshness_hours", ages)
+    for k, lim in FRESH_HOURS.items():
+        if k in ages and ages[k] > lim:
+            health.warn(f"{k} last updated {ages[k]:.0f} hours ago (limit {lim}); player cards may be stale")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--season", type=int, default=SEASON)
@@ -242,6 +256,7 @@ def main():
             log.exception("history load failed; building without the model")
             health.error("history load failed: model skipped")
             hist = None
+        fresh_check(load.META)
     log.info("season %s target week %s", args.season, week)
     if week < 3:
         raise SystemExit("need at least 2 played weeks")
@@ -316,6 +331,8 @@ def main():
     luck = templates_team.luck_tables(plays) if flags["int_worthy"] else None
     ptabs = templates_player.build_tables(plays, flags, X)
     SP = special.tables(raw["pbp"], args.season, week, bot=None if synth_run else special.load_bot(args.season))
+    OLC = special.ol_table((hist or {}).get("snaps"), args.season, week)
+    health.info("ol_continuity", None if OLC is None else {"teams": len(OLC)})
     TX = tendencies.tables(plays, tpls)
     VZ = viz.tables(plays, raw["pbp"], args.season, week)
     V2 = viz2.tables(plays, raw["pbp"], args.season, week)
@@ -451,6 +468,7 @@ def main():
         ctxs = [story.form_card(form, a_, h_, M, game), story.luck_card(luck, a_, h_, M, game),
                 extras.box_card(X, a_, h_, M, game), extras.box_card(X, h_, a_, M, game),
                 special.st_card(SP, a_, h_, M, game), special.fg_card(SP, a_, h_, M, game), special.fourth_card(SP, a_, h_, M, game),
+                special.ol_card(OLC, a_, h_, M, game),
                 tendencies.zone_card(TX, a_, h_, M, game), tendencies.lean_card(TX, a_, h_, M, game),
                 tendencies.wr1_card(TX, a_, h_, M, game), tendencies.wind_card(TX, a_, h_, M, game),
                 viz.pass_card(VZ, a_, h_, M, game), viz.run_card(VZ, a_, h_, M, game), viz.drive_card(VZ, a_, h_, M, game),
