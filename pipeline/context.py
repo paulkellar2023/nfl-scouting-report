@@ -200,6 +200,31 @@ def depth_qb1(depth):
     return d.drop_duplicates(team, keep="last").set_index(team)["gsis_id"].to_dict()
 
 
+def depth_bench(depth):
+    """{gsis_id (and name): reason} for players on their team's latest depth chart who are not a starter
+    (rank 1) at any position slot. Return-man and holder slots do not count as starts."""
+    if depth is None or not len(depth) or "gsis_id" not in depth.columns:
+        return {}
+    pick = lambda *cs: next((c for c in cs if c in depth.columns), None)
+    team, pos, rank, when = pick("team", "club_code"), pick("pos_abb", "depth_position", "position"), \
+        pick("pos_rank", "depth_team"), pick("dt", "week")
+    name = pick("player_name", "full_name")
+    if not (team and pos and rank):
+        return {}
+    d = depth.dropna(subset=["gsis_id"])
+    if when:
+        d = d[d[when] == d.groupby(team)[when].transform("max")]
+    d = d[~d[pos].isin(["KR", "PR", "H"])].assign(r=lambda x: pd.to_numeric(x[rank], errors="coerce"))
+    best = d.groupby("gsis_id").agg(r=("r", "min"), pos=(pos, "first"), nm=(name, "first") if name else (pos, "first"))
+    bench, start_names = {}, set(best.loc[best["r"] == 1, "nm"])
+    for k, row in best[best["r"] > 1].iterrows():
+        why = f"depth chart {row['pos']}{int(row['r'])}, not a projected starter"
+        bench[k] = why
+        if name and isinstance(row["nm"], str) and row["nm"] not in start_names:  # skip names a starter shares
+            bench.setdefault(row["nm"], why)
+    return bench
+
+
 def player_context(plays, rosters, sched, target_week, out=None, depth=None):
     names, heads = {}, {}
     cur = current_teams(rosters)

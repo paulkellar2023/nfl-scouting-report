@@ -265,6 +265,8 @@ def main():
     qb1 = context.depth_qb1(raw.get("depth"))
     health.info("depth_qb1", {"teams": len(qb1), "differs_from_starter": sorted(t for t, q in qb1.items() if pctx["qb"].get(t) != q)})
     bench = context.bench_players((hist or {}).get("snaps"), raw.get("rosters"), args.season, week, pctx["qb"])
+    for k, why in context.depth_bench(raw.get("depth")).items():
+        bench.setdefault(k, why)
     if (hist or {}).get("snaps") is None:
         health.warn("snaps: no snap counts, so backups can still get player cards.")
     skipped, benched = {}, {}
