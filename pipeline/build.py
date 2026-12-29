@@ -261,7 +261,9 @@ def main():
     out = context.out_players((hist or {}).get("injuries"), raw.get("rosters"), args.season, week)
     if (hist or {}).get("injuries") is None:
         health.warn("injuries: no injury report, so injured players can still get cards.")
-    pctx = context.player_context(plays, raw.get("rosters"), sched, week, out)
+    pctx = context.player_context(plays, raw.get("rosters"), sched, week, out, raw.get("depth"))
+    qb1 = context.depth_qb1(raw.get("depth"))
+    health.info("depth_qb1", {"teams": len(qb1), "differs_from_starter": sorted(t for t, q in qb1.items() if pctx["qb"].get(t) != q)})
     bench = context.bench_players((hist or {}).get("snaps"), raw.get("rosters"), args.season, week, pctx["qb"])
     if (hist or {}).get("snaps") is None:
         health.warn("snaps: no snap counts, so backups can still get player cards.")
@@ -714,7 +716,7 @@ def main():
     health.info("projected_games", n_proj)
     health.info("summaries", sum_counts)
     health.info("luck", (mmeta or {}).get("luck"))
-    health.info("model", {"ran": bool(mmeta), **({k: mmeta[k] for k in ("alpha", "sigma", "hfa", "n_train")} if mmeta else {})})
+    health.info("model", {"ran": bool(mmeta), **({k: mmeta[k] for k in ("alpha", "sigma", "hfa", "n_train", "shadow")} if mmeta else {})})
     if not board:
         health.error("no games written")
     if os.environ.get("ANTHROPIC_API_KEY") and not args.no_llm and sum_counts["rule"]:

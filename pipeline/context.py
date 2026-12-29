@@ -184,7 +184,23 @@ def bench_players(snaps, rosters, season, week, qbs=None, floor=0.25):
     return bench
 
 
-def player_context(plays, rosters, sched, target_week, out=None):
+def depth_qb1(depth):
+    """{team: gsis_id of QB1} from the latest depth chart snapshot. Handles the pre-2025 and 2025+ formats."""
+    if depth is None or not len(depth) or "gsis_id" not in depth.columns:
+        return {}
+    pick = lambda *cs: next((c for c in cs if c in depth.columns), None)
+    team, pos, rank, when = pick("team", "club_code"), pick("pos_abb", "depth_position", "position"), \
+        pick("pos_rank", "depth_team"), pick("dt", "week")
+    if not (team and pos and rank):
+        return {}
+    d = depth[depth[pos] == "QB"].dropna(subset=["gsis_id"])
+    if when:
+        d = d[d[when] == d.groupby(team)[when].transform("max")]
+    d = d[pd.to_numeric(d[rank], errors="coerce") == 1]
+    return d.drop_duplicates(team, keep="last").set_index(team)["gsis_id"].to_dict()
+
+
+def player_context(plays, rosters, sched, target_week, out=None, depth=None):
     names, heads = {}, {}
     cur = current_teams(rosters)
     out = out or {}
@@ -208,6 +224,9 @@ def player_context(plays, rosters, sched, target_week, out=None):
     recent = plays[plays["week"] == plays["posteam"].map(last_wk)]
     qb_last = here(recent[recent["dropback"] & recent["qb_id"].notna()], "qb_id").groupby(["posteam", "qb_id"]).size()
     starters = qb_last.reset_index().sort_values(0).groupby("posteam").tail(1).set_index("posteam")["qb_id"].to_dict()
+    for t, q in depth_qb1(depth).items():  # depth chart QB1 beats last game's starter; the schedule's QB beats both
+        if q not in out:
+            starters[t] = q
     tw = sched[(sched["week"] == target_week)]
     for col_t, col_q in [("home_team", "home_qb_id"), ("away_team", "away_qb_id")]:
         if col_q in tw.columns:

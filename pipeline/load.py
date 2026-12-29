@@ -40,6 +40,7 @@ def load(season):
         "rosters": _try("rosters", lambda: nfl.load_rosters([season])),
         "part": _try("participation", lambda: nfl.load_participation([season])),
         "ftn": _try("ftn_charting", lambda: nfl.load_ftn_charting([season])),
+        "depth": _try("depth_charts", lambda: nfl.load_depth_charts([season])),
         "x": {**{f"ngs_{k[:4] if k != 'receiving' else 'rec'}": _try(f"nextgen {k}", lambda k=k: nfl.load_nextgen_stats([season], stat_type=k))
                  for k in ("passing", "rushing", "receiving")},
               **{f"pfr_{k}": _try(f"pfr {k}", lambda k=k: nfl.load_pfr_advstats([season], stat_type=k, summary_level="week"))
@@ -73,7 +74,8 @@ def load_history(season, first, cur_pbp, cache_dir):
         "pbp": pd.concat(frames, ignore_index=True),
         "sched": _try("schedules (history)", lambda: nfl.load_schedules(list(range(first - 1, season + 1)))),
         "injuries": _try("injuries", lambda: nfl.load_injuries(inj_seasons)),
-        "snaps": _try("snap_counts", lambda: nfl.load_snap_counts(inj_seasons)),
+        "snaps": _try("snap_counts", lambda: nfl.load_snap_counts(list(range(first, season + 1)))),
+        "transactions": _try("transactions", nfl.load_transactions),
         "players": _try("players", nfl.load_players),
         "synthetic": False,
     }

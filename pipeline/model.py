@@ -174,19 +174,67 @@ def market_prob(spread, home_ml, away_ml):
     return None, None
 
 
+ROSTER_DAYS = 28
+ARRIVE = r"activat|reinstat|claimed|signed|acquired"
+DEPART = r"injured reserve|reserve|physically unable|suspend|waived|released|terminat|traded"
+
+
+def roster_net(rows, sched, trans, snaps):
+    """Shadow feature: snap share of players who joined in the last 28 days minus those who left
+    (reserve lists, trades, releases, suspensions), home minus away. Non-QBs only; dated before kickoff."""
+    need = {"date", "description", "from_team", "to_team", "full_name"}
+    if trans is None or snaps is None or not len(trans) or not need <= set(trans.columns):
+        return None, 0
+    t = trans[list(need)].dropna(subset=["date", "full_name"]).copy()
+    t["date"] = pd.to_datetime(t["date"], errors="coerce")
+    t = t[t["date"] >= pd.Timestamp(f"{int(rows['season'].min()) - 1}-03-01")]
+    ds = t["description"].fillna("").str.lower()
+    moved = t["from_team"].notna() & t["to_team"].notna() & (t["from_team"] != t["to_team"])
+    arr, dep = ds.str.contains(ARRIVE), ds.str.contains(DEPART) & ~ds.str.contains(ARRIVE)
+    ev = pd.concat([
+        t[moved].assign(team=lambda x: x["from_team"], sign=-1.0), t[moved].assign(team=lambda x: x["to_team"], sign=1.0),
+        t[~moved & arr].assign(team=lambda x: x["to_team"].fillna(x["from_team"]), sign=1.0),
+        t[~moved & dep].assign(team=lambda x: x["from_team"].fillna(x["to_team"]), sign=-1.0)])[["date", "team", "sign", "full_name"]]
+    sn = snaps[snaps.get("position", pd.Series("", index=snaps.index)) != "QB"].copy()
+    pct = lambda c: pd.to_numeric(sn[c], errors="coerce").fillna(0) if c in sn.columns else 0
+    sn["pct"] = np.maximum(pct("offense_pct"), pct("defense_pct"))
+    sn["pct"] = np.where(sn["pct"] > 1.5, sn["pct"] / 100, sn["pct"])
+    sp = {k: g[["week", "pct"]].values for k, g in sn.groupby(["season", "player"])}
+    day = dict(zip(sched["game_id"], pd.to_datetime(sched["gameday"], errors="coerce")))
+    by_team = {k: g for k, g in ev.groupby("team")}
+    out = []
+    for r in rows.itertuples():
+        kick, v = day.get(r.game_id), 0.0
+        for side, tm in ((1.0, r.home), (-1.0, r.away)):
+            e = by_team.get(tm)
+            if e is None or kick is None or pd.isna(kick):
+                continue
+            e = e[(e["date"] < kick) & (e["date"] >= kick - pd.Timedelta(days=ROSTER_DAYS))]
+            for nm, sg in zip(e["full_name"], e["sign"]):
+                x = sp.get((r.season, nm))
+                if x is not None:
+                    x = x[(x[:, 0] < r.week) & (x[:, 0] >= r.week - 4)]
+                    v += side * sg * (float(x[:, 1].mean()) if len(x) else 0.0)
+        out.append(v)
+    return np.array(out), int(len(ev))
+
+
 class Ridge:
+    def __init__(self, feats=None):
+        self.feats = feats or FEATS
+
     def fit(self, df, alpha):
-        X = df[FEATS].astype(float)
+        X = df[self.feats].astype(float)
         self.mu, self.sd = X.mean(), X.std().replace(0, 1)
         Z = ((X - self.mu) / self.sd).values
         A = np.column_stack([Z, df["home_flag"].values])
-        P = np.diag([1.0] * len(FEATS) + [0.0])
+        P = np.diag([1.0] * len(self.feats) + [0.0])
         self.beta = np.linalg.solve(A.T @ A + alpha * P, A.T @ df["margin"].astype(float).values)
         self.alpha = alpha
         return self
 
     def contribs(self, df):
-        Z = ((df[FEATS].astype(float) - self.mu) / self.sd).values
+        Z = ((df[self.feats].astype(float) - self.mu) / self.sd).values
         c = Z * self.beta[:-1]
         return np.column_stack([c, df["home_flag"].values * self.beta[-1]])
 
@@ -199,7 +247,7 @@ def _ll(p, y):
     return float(-np.mean(y * np.log(p) + (1 - y) * np.log(1 - p)))
 
 
-def _fit_alpha(train):
+def _fit_alpha(train, feats=None):
     seasons = sorted(train["season"].unique())
     if len(seasons) < 3:
         return 30.0
@@ -208,13 +256,13 @@ def _fit_alpha(train):
         err = []
         for s in seasons[-3:]:
             tr, te = train[train["season"] != s], train[train["season"] == s]
-            err.append(np.mean((Ridge().fit(tr, a).predict(te) - te["margin"]) ** 2))
+            err.append(np.mean((Ridge(feats).fit(tr, a).predict(te) - te["margin"]) ** 2))
         if np.mean(err) < best:
             best, ba = np.mean(err), a
     return ba
 
 
-def _cv_ll(train):
+def _cv_ll(train, feats=None):
     """Leave-one-season-out log loss over the last 3 seasons (picks raw vs. turnover-luck-adjusted EPA)."""
     seasons = sorted(train["season"].unique())
     if len(seasons) < 3:
@@ -223,7 +271,7 @@ def _cv_ll(train):
     out = []
     for s in seasons[-3:]:
         tr, te = done[done["season"] != s], done[done["season"] == s]
-        r = Ridge().fit(tr, _fit_alpha(tr))
+        r = Ridge(feats).fit(tr, _fit_alpha(tr, feats))
         sig = _fit_sigma(r.predict(tr), (tr["margin"] > 0).astype(float).values)
         out.append(_ll(norm.cdf(r.predict(te) / sig), (te["margin"] > 0).astype(float).values))
     return float(np.mean(out))
@@ -341,7 +389,26 @@ def run(hist, season, week, starters, first_season):
             "inj_pts": {"off": round(float(contrib[k][FEATS.index("inj_off")]), 2),
                         "def": round(float(contrib[k][FEATS.index("inj_def")]), 2)},
         }
-    meta = {"backtest": bt, "calib": calib, "sigma": sig, "alpha": alpha, "n_train": int(len(train)),
+    shadow = None
+    try:  # roster moves from transactions: fit and logged next to the published model, never published as the pick
+        rn, n_ev = roster_net(allf, sched, hist.get("transactions"), hist.get("snaps"))
+        if rn is not None:
+            allf = allf.assign(roster_net=rn)
+            train_s = allf[allf["margin"].notna() & ((allf["season"] < season) | (allf["week"] < week))]
+            tgt_s = allf[(allf["season"] == season) & (allf["week"] == week)]
+            fs = FEATS + ["roster_net"]
+            rs = Ridge(fs).fit(train_s, _fit_alpha(train_s, fs))
+            sig_s = _fit_sigma(rs.predict(train_s), (train_s["margin"] > 0).astype(float).values)
+            for gid, c in zip(tgt_s["game_id"], rs.contribs(tgt_s) if len(tgt_s) else []):
+                if gid in preds:
+                    preds[gid]["shadow"] = {"p_home": round(float(norm.cdf(c.sum() / sig_s)), 4), "roster_pts": round(float(c[len(FEATS)]), 2)}
+            shadow = {"events": n_ev, "nonzero_share": round(float((rn != 0).mean()), 3),
+                      "coef_pts_per_sd": round(float(rs.beta[len(FEATS)]), 2),
+                      "cv_ll": {"base": round(_cv_ll(train_s), 4), "with_roster": round(_cv_ll(train_s, fs), 4)}}
+            log.info("model shadow (roster moves): %s", shadow)
+    except Exception:
+        log.exception("roster shadow model failed")
+    meta = {"backtest": bt, "calib": calib, "sigma": sig, "alpha": alpha, "n_train": int(len(train)), "shadow": shadow,
             "coef_pts_per_sd": {LABELS[f]: round(float(b), 2) for f, b in zip(FEATS, r.beta[:-1])},
             "hfa": round(float(r.beta[-1]), 2), "train_seasons": [int(first_season), int(season)],
             "injuries_available": bool(len(injt)), "season_walk": season_walk(allf, season, week),
