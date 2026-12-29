@@ -1,14 +1,14 @@
 {
  "status": "warn",
- "checked": "2026-12-28T06:00Z",
+ "checked": "2026-12-29T04:41Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
   "wind: too few windy dropbacks; wind card skipped"
  ],
  "errors": [],
  "info": {
-  "week": 16,
-  "plays": 27399,
+  "week": 17,
+  "plays": 29240,
   "flags": {
    "ftn": true,
    "pressure": "proxy",
@@ -22,40 +22,33 @@
   },
   "injury_skips": {
    "Chase Brown": "roster status INA",
-   "Chris Moore": "roster status DEV",
    "Tyler Shough": "roster status INA",
    "Bijan Robinson": "roster status INA",
    "Bryce Lance": "roster status INA",
    "Xavier Legette": "roster status RES",
    "Kendre Miller": "roster status DEV",
    "Jake Ferguson": "roster status RES",
-   "Trevor Lawrence": "Out last week, still on the report",
+   "Terry McLaurin": "roster status RES",
    "Theo Wease Jr.": "roster status DEV",
    "A.J. Brown": "roster status RES",
-   "TreVeyon Henderson": "roster status RES",
    "Tim Patrick": "roster status INA",
    "Bucky Irving": "roster status INA",
    "Puka Nacua": "roster status RES",
    "Pierre Strong": "roster status DEV",
-   "Wan'Dale Robinson": "roster status RES",
    "Chimere Dike": "roster status RES",
    "Michael Wilson": "roster status RES",
-   "Mike Evans": "Out",
+   "Saquon Barkley": "roster status RES",
+   "Mike Evans": "roster status INA",
    "Tucker Kraft": "roster status RES",
    "Drake Maye": "roster status INA",
    "Elijah Mitchell": "roster status CUT",
    "Jalen Hurts": "roster status RES"
   },
   "bench_skips": {
-   "Daniel Jones": "0% of snaps in his team's last 3 games",
-   "Parker Washington": "21% of snaps in his team's last 3 games",
+   "Efton Chism III": "22% of snaps in his team's last 3 games",
    "Justin Jefferson": "0% of snaps in his team's last 3 games",
-   "Jalon Daniels": "backup QB",
-   "Tyson Bagent": "backup QB",
-   "Tanner McKee": "12% of snaps in his team's last 3 games",
-   "MarShawn Lloyd": "0% of snaps in his team's last 3 games",
-   "Mitchell Tinsley": "7% of snaps in his team's last 3 games",
-   "Brandin Cooks": "0% of snaps in his team's last 3 games"
+   "Chris Godwin Jr.": "24% of snaps in his team's last 3 games",
+   "Tyson Bagent": "backup QB"
   },
   "extras": [
    "box_def",
@@ -77,23 +70,22 @@
   "roster_moves": {
    "Jimmy Horn Jr.": "CAR->CLE",
    "Cooper Rush": "ATL->PIT",
+   "Odell Beckham Jr.": "NYG->MIN",
    "Ryan Miller": "MIA->NE",
    "Jared Wayne": "HOU->MIA",
-   "Odell Beckham Jr.": "NYG->MIN",
    "Craig Reynolds": "WAS->TB",
-   "Hayden Rucci": "LAC->PHI",
    "Marquez Valdes-Scantling": "LAC->DAL",
+   "Hayden Rucci": "LAC->PHI",
    "Jaleel McLaughlin": "CLE->LAC",
    "Dameon Pierce": "PHI->CHI",
    "Jaydon Blue": "PHI->NO",
-   "LaJohntay Wester": "BAL->NYG",
    "Pierre Strong": "GB->PIT",
+   "LaJohntay Wester": "BAL->NYG",
    "Devin Duvernay": "ARI->BAL",
-   "Daniel Jones": "IND->ATL",
    "Gregory Desrosiers": "NYG->LAC"
   },
   "nfl4th": {
-   "plays": 3499
+   "plays": 3652
   },
   "visuals": [
    "att",
@@ -118,30 +110,30 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 33,
+   "games": 32,
    "sites": 17,
    "failed": 0
   },
-  "recap": "cached",
+  "recap": "llm",
   "recaps": {
-   "graded": 0,
-   "published": 87,
-   "walk": 222
+   "graded": 15,
+   "published": 102,
+   "walk": 238
   },
   "games": 16,
-  "projected_games": 32,
+  "projected_games": 16,
   "summaries": {
-   "llm": 1,
+   "llm": 16,
    "rule": 0,
-   "kept": 15,
+   "kept": 0,
    "cached": 0
   },
   "luck": {
    "turnover_adjusted": true,
    "fumbles_in_data": true,
    "cv_ll": {
-    "raw": 0.6279,
-    "adjusted": 0.6261
+    "raw": 0.6283,
+    "adjusted": 0.6267
    }
   },
   "model": {
@@ -149,7 +141,7 @@
    "alpha": 0.1,
    "sigma": 12.0,
    "hfa": 1.68,
-   "n_train": 2785
+   "n_train": 2801
   }
  }
 }
