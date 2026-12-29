@@ -1,6 +1,9 @@
 """Cards for the Model tab: our number vs. the market, factor contributions (exact linear SHAP),
 margin distribution, injuries, unit ratings, and the model's backtest record."""
+from collections import Counter
+
 import numpy as np
+from scipy.stats import norm
 
 from .text import fmt, possessive as poss
 
@@ -108,19 +111,25 @@ def build(mp, meta, M, names, elo=None):
                         "qb": [{"team": t, "name": names.get(q["id"], q["id"] or "Unknown"), "v": q["value"]} for t, q in ((a, qa), (h, qh))]},
                        "Recency-weighted, last season's plays at 35% weight"))
 
+    rot = rotation_card(mp, meta, lab, fav, pf)
+    if rot:
+        cards.append(rot)
+    return cards
+
+
+def overall_card(meta, fav):
     bt_rows = meta.get("backtest") or []
     if bt_rows:
         n = sum(x["n"] for x in bt_rows)
         mb = sum(x["model_brier"] * x["n"] for x in bt_rows) / n
         kb = sum(x["mkt_brier"] * x["n"] for x in bt_rows) / n
         better = "beats" if mb < kb else "trails"
-        cards.append(_card("record", fav, "How good is this model?",
-                           f"It {better} the market: Brier {mb:.3f} vs. {kb:.3f}.",
-                           f"Walk-forward backtest, {bt_rows[0]['season']}" + (f"-{bt_rows[-1]['season']}" if len(bt_rows) > 1 else "")
-                           + f" ({n} games). Each season uses only earlier data.",
-                           {"type": "calib", "pts": meta.get("calib", []), "seasons": bt_rows},
-                           "Brier score: lower is better · market = closing line"))
-    return cards
+        return _card("record", fav, "How good is this model?",
+                     f"It {better} the market: Brier {mb:.3f} vs. {kb:.3f}.",
+                     f"Walk-forward backtest, {bt_rows[0]['season']}" + (f"-{bt_rows[-1]['season']}" if len(bt_rows) > 1 else "")
+                     + f" ({n} games). Each season uses only earlier data.",
+                     {"type": "calib", "pts": meta.get("calib", []), "seasons": bt_rows},
+                     "Brier score: lower is better · market = closing line")
 
 
 def summary(mp, M, elo_p=None):
@@ -140,3 +149,192 @@ def summary(mp, M, elo_p=None):
         t = h if items[0]["pts"] > 0 else a
         s += f" The largest factor is {items[0]['label'].lower()}, worth {abs(items[0]['pts']):.1f} points toward {lab[t]}."
     return s
+
+
+# ---------- the rotating 6th card: how much to trust this game's number ----------
+ROT = Counter()
+ORDER = ("split", "dog", "bias", "conf", "teamrec", "recent", "record")  # tie-break: the most game-specific first
+BIAS_MIN, BIAS_K = 2.5, 6  # points per game to mention a team's bias; games of shrinkage toward zero
+DOT = {"both": "Both right", "model": "Only the model", "market": "Only the market", "neither": "Both wrong"}
+
+
+def reset_rotation():
+    ROT.clear()
+
+
+def rotation_card(mp, meta, lab, fav, pf):
+    """One trust card per game, rotated: each game gets the eligible variant used least so far this week."""
+    ctx = {"mp": mp, "meta": meta, "lab": lab, "fav": fav, "pf": pf, "h": mp["home"], "a": mp["away"],
+           "bt": [g for g in meta.get("bt_games") or [] if g[1] is not None and g[1] == g[1]],
+           "walk": [r for r in meta.get("season_walk") or [] if r.get("pm") is not None and r["margin"] != 0]}
+    built = {}
+    for v in ORDER:
+        try:
+            c = overall_card(meta, fav) if v == "record" else VARIANTS[v](ctx)
+        except Exception:
+            c = None
+        if c:
+            built[v] = c
+    if not built:
+        return None
+    pool = [v for v in built if v != "record"] or list(built)  # the static overall card only when nothing else fits
+    pick = min(pool, key=lambda v: (ROT[v], ORDER.index(v)))
+    ROT[pick] += 1
+    return built[pick]
+
+
+def _right(p, y):
+    return (p > 0.5) == (y == 1)
+
+
+def _dots(ctx):
+    """Both teams' games this season (walk-forward picks), who called each one right."""
+    rows = []
+    for t in (ctx["a"], ctx["h"]):
+        g = []
+        for r in ctx["walk"]:
+            if t not in (r["home"], r["away"]):
+                continue
+            y = float(r["margin"] > 0)
+            m, k = _right(r["p"], y), _right(r["pm"], y)
+            opp = r["away"] if t == r["home"] else r["home"]
+            res = "both" if m and k else "model" if m else "market" if k else "neither"
+            g.append({"week": r["week"], "res": res, "tip": f"Wk {r['week']} vs {opp}: {DOT[res].lower()}"})
+        rows.append({"team": t, "games": sorted(g, key=lambda x: x["week"])})
+    return {"type": "pickdots", "rows": rows, "labels": DOT}
+
+
+def _seasons(ctx):
+    s = sorted({int(g[3]) for g in ctx["bt"]})
+    return f"{s[0]}-{s[-1]}" if s else ""
+
+
+def v_conf(ctx):
+    q = ctx["pf"]
+    for w in (0.025, 0.05):
+        sub = [g for g in ctx["bt"] if abs(max(g[0], 1 - g[0]) - q) <= w]
+        if len(sub) >= 60:
+            break
+    if len(sub) < 60:
+        return None
+    won = np.mean([(g[2] == 1) == (g[0] > 0.5) for g in sub])
+    lo, hi = max(50, round(100 * (q - w))), min(99, round(100 * (q + w)))
+    return _card("conf", ctx["fav"], f"When the model gives a team {lo}-{hi}%, that team has won {won:.0%} of the time.",
+                 f"{ctx['lab'][ctx['fav']]} is at {q:.0%} here · {len(sub)} games, {_seasons(ctx)}.",
+                 "Model favorites at this confidence in the walk-forward backtest (each season predicted only from earlier seasons).",
+                 {"type": "calib", "pts": ctx["meta"].get("calib", []), "seasons": ctx["meta"].get("backtest") or [], "hl": round(q, 3)},
+                 "Close to the dashed line = the model's percentages mean what they say")
+
+
+def _side_rows(sub, home_side):
+    """Expected (model, market) and actual win rate for the model's side in a set of backtest games."""
+    pe = np.mean([g[0] if s else 1 - g[0] for g, s in zip(sub, home_side)])
+    me = np.mean([g[1] if s else 1 - g[1] for g, s in zip(sub, home_side)])
+    act = np.mean([g[2] == 1 if s else g[2] == 0 for g, s in zip(sub, home_side)])
+    return pe, me, act
+
+
+def v_split(ctx):
+    mp = ctx["mp"]
+    gap = mp["p_home"] - mp["market"]["p_home"]
+    if abs(gap) < 0.03:
+        return None
+    thr = max(0.03, min(0.10, np.floor(abs(gap) * 50) / 50))
+    sub = [g for g in ctx["bt"] if abs(g[0] - g[1]) >= thr]
+    if len(sub) < 60:
+        return None
+    pe, me, act = _side_rows(sub, [g[0] > g[1] for g in sub])
+    side = ctx["h"] if gap > 0 else ctx["a"]
+    closer = "model" if abs(pe - act) < abs(me - act) else "market"
+    return _card("split", side, f"When the model and market split by {thr * 100:.0f}+ points, the {closer} has been closer.",
+                 f"The model's side won {act:.0%}; the model expected {pe:.0%}, the market {me:.0%} · {len(sub)} games.",
+                 f"Here the model is {abs(gap) * 100:.0f} points higher on {ctx['lab'][side]} than the market. Backtest, {_seasons(ctx)}.",
+                 {"type": "ratebars", "rows": [{"label": "MODEL EXPECTED", "v": round(pe, 3)}, {"label": "MARKET EXPECTED", "v": round(me, 3)},
+                                               {"label": "ACTUALLY WON", "v": round(act, 3), "hl": True}], "axis": "WIN RATE OF THE MODEL'S SIDE"},
+                 "Walk-forward backtest · market = closing line")
+
+
+def v_dog(ctx):
+    mp = ctx["mp"]
+    ph, pm = mp["p_home"], mp["market"]["p_home"]
+    if (ph > 0.5) == (pm > 0.5):
+        return None
+    sub = [g for g in ctx["bt"] if (g[0] > 0.5) != (g[1] > 0.5)]
+    if len(sub) < 40:
+        return None
+    r = np.mean([_right(g[0], g[2]) for g in sub])
+    side = ctx["h"] if ph > 0.5 else ctx["a"]
+    q = ph if side == ctx["h"] else 1 - ph
+    mq = pm if side == ctx["h"] else 1 - pm
+    return _card("dog", side, f"When the model picks the market's underdog, it has been right {r:.0%} of the time.",
+                 f"Here it picks {ctx['lab'][side]} at {q:.0%}; the market has them at {mq:.0%} · {len(sub)} past games.",
+                 f"Games where the model and the market picked different winners. Backtest, {_seasons(ctx)}.",
+                 {"type": "ratebars", "rows": [{"label": "MODEL RIGHT", "v": round(r, 3), "hl": True}, {"label": "MARKET RIGHT", "v": round(1 - r, 3)}],
+                  "axis": "SHARE OF SPLIT PICKS EACH SIDE GOT RIGHT"},
+                 "Exactly one side is right in these games")
+
+
+def _bias(ctx, t):
+    sig = ctx["mp"]["sigma"]
+    res = []
+    for r in ctx["walk"]:
+        if t in (r["home"], r["away"]):
+            pred = sig * norm.ppf(min(max(r["p"], 1e-4), 1 - 1e-4))
+            d = r["margin"] - pred
+            res.append(d if t == r["home"] else -d)
+    if not res:
+        return 0.0, 0
+    return float(np.mean(res)) * len(res) / (len(res) + BIAS_K), len(res)
+
+
+def v_bias(ctx):
+    b = {t: _bias(ctx, t) for t in (ctx["a"], ctx["h"])}
+    own = max(b, key=lambda t: abs(b[t][0]))
+    if abs(b[own][0]) < BIAS_MIN:
+        return None
+    oth = ctx["a"] if own == ctx["h"] else ctx["h"]
+    word = lambda x: "underrated" if x > 0 else "overrated"
+    t2 = (f"It has been about right on {ctx['lab'][oth]} ({b[oth][0]:+.1f} per game)." if abs(b[oth][0]) < 1
+          else f"It has {word(b[oth][0])} {ctx['lab'][oth]} by {abs(b[oth][0]):.1f} per game.")
+    return _card("bias", own, f"The model has {word(b[own][0])} {ctx['lab'][own]} by {abs(b[own][0]):.1f} points a game this season.",
+                 t2, f"Actual margin minus the model's predicted margin, {b[own][1]} games, shrunk toward zero for small samples. Dots: who picked each game right.",
+                 _dots(ctx), "Walk-forward predictions: each week uses only games before it")
+
+
+def v_teamrec(ctx):
+    games = [r for r in ctx["walk"] if {r["home"], r["away"]} & {ctx["h"], ctx["a"]}]
+    if len(games) < 6:
+        return None
+    y = [float(r["margin"] > 0) for r in games]
+    mw = sum(_right(r["p"], v) for r, v in zip(games, y))
+    kw = sum(_right(r["pm"], v) for r, v in zip(games, y))
+    n = len(games)
+    lead = "model" if mw > kw else "market" if kw > mw else None
+    return _card("teamrec", ctx["fav"], f"Picking {ctx['lab'][ctx['a']]} and {ctx['lab'][ctx['h']]} games this season: model {mw}-{n - mw}, market {kw}-{n - kw}.",
+                 f"{n} games · at this size a gap of a game or two is mostly luck." if lead else f"Dead even across {n} games.",
+                 "Every game either team has played this season, picked walk-forward (each week from earlier games only).",
+                 _dots(ctx), "Small sample: read the dots, not the record")
+
+
+def v_recent(ctx):
+    if not ctx["walk"]:
+        return None
+    last = max(r["week"] for r in ctx["walk"])
+    games = [r for r in ctx["walk"] if r["week"] > last - 3]
+    if len(games) < 20:
+        return None
+    y = [float(r["margin"] > 0) for r in games]
+    mw = sum(_right(r["p"], v) for r, v in zip(games, y))
+    kw = sum(_right(r["pm"], v) for r, v in zip(games, y))
+    mb = np.mean([(r["p"] - v) ** 2 for r, v in zip(games, y)])
+    kb = np.mean([(r["pm"] - v) ** 2 for r, v in zip(games, y)])
+    n = len(games)
+    return _card("recent", ctx["fav"], f"Last 3 weeks: the model picked {mw} of {n} winners, the market {kw}.",
+                 f"Brier score {mb:.3f} vs. {kb:.3f} ({'model' if mb < kb else 'market'} better; lower wins).",
+                 f"Every game in weeks {last - 2}-{last}, model picks made walk-forward.",
+                 {"type": "ratebars", "rows": [{"label": "MODEL", "v": round(mw / n, 3), "hl": True}, {"label": "MARKET", "v": round(kw / n, 3)}],
+                  "axis": "WINNERS PICKED, LAST 3 WEEKS"},
+                 "Brier score: lower is better · market = closing line")
+
+
+VARIANTS = {"conf": v_conf, "split": v_split, "dog": v_dog, "bias": v_bias, "teamrec": v_teamrec, "recent": v_recent}

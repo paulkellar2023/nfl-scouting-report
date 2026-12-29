@@ -588,6 +588,7 @@ def main():
     # ---------- this week ----------
     board, docs = [], []
     reset_variety()
+    model_cards.reset_rotation()
     for _, g in games.iterrows():
         started = kicked_off(g, now)
         if started and not args.refresh_started and g.game_id in prev_doc and g.game_id in prev_tile:
@@ -607,7 +608,7 @@ def main():
     ensure_bot(docs, bot_pool, lambda d: _write(wdir / f"{d['id']}.json", d))
     board.sort(key=lambda x: -x["rank"])
     if mmeta:
-        _write(wdir / "model_meta.json", {k: v for k, v in mmeta.items() if k != "season_walk"})
+        _write(wdir / "model_meta.json", {k: v for k, v in mmeta.items() if k not in ("season_walk", "bt_games")})
     _write(wdir / "games.json", {"season": args.season, "week": week, "built": built, "span": span,
                                  "synthetic": synth_run, "flags": flags, "backfill": args.backfill, "games": board})
     new_weeks = [{"season": args.season, "week": week, "built": built, "synthetic": synth_run, "games": len(board),

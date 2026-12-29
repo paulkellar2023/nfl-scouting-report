@@ -542,8 +542,14 @@ function calib(c) {
     txt(svg, box.l - 12, Y(v) + 7, Math.round(v * 100) + "%", { "text-anchor": "end", "font-size": 20, "font-weight": 300, fill: C.tick });
   }
   el("line", { x1: X(0), y1: Y(0), x2: X(1), y2: Y(1), stroke: "#BDBDBD", "stroke-width": 2, "stroke-dasharray": "10 8" }, svg);
+  if (c.hl !== undefined) {  // this game's model probability: a band, and a label on it
+    el("rect", { x: X(Math.max(0, c.hl - 0.05)), y: box.t, width: X(Math.min(1, c.hl + 0.05)) - X(Math.max(0, c.hl - 0.05)), height: box.b - box.t, fill: "#FFFFFF", opacity: 0.07 }, svg);
+    el("line", { x1: X(c.hl), x2: X(c.hl), y1: box.t, y2: box.b, stroke: "#F4F4F2", "stroke-width": 2, "stroke-dasharray": "4 6" }, svg);
+    txt(svg, X(c.hl) + (c.hl > 0.8 ? -8 : 8), box.t + 22, "THIS GAME", { "text-anchor": c.hl > 0.8 ? "end" : "start", "font-size": 16, "font-weight": 900, fill: "#F4F4F2", "letter-spacing": ".08em" });
+  }
   const mx = Math.max(1, ...c.pts.map(p => p.n));
-  for (const p of c.pts) el("circle", { cx: X(p.pred), cy: Y(p.obs), r: 7 + 14 * Math.sqrt(p.n / mx), fill: "#FB4F14", opacity: 0.85 }, svg);
+  for (const p of c.pts) el("circle", { cx: X(p.pred), cy: Y(p.obs), r: 7 + 14 * Math.sqrt(p.n / mx), fill: "#FB4F14",
+    opacity: c.hl === undefined || Math.abs(p.pred - c.hl) <= 0.05 ? 0.85 : 0.35 }, svg);
   txt(svg, (box.l + box.r) / 2, box.b + 72, "MODEL WIN PROBABILITY", { "text-anchor": "middle", "font-size": 20, "font-weight": 900, fill: C.title });
   const g = el("g", { transform: `translate(40,${(box.t + box.b) / 2}) rotate(-90)` }, svg);
   txt(g, 0, 0, "ACTUAL WIN RATE", { "text-anchor": "middle", "font-size": 20, "font-weight": 900, fill: C.title });
@@ -560,6 +566,44 @@ function calib(c) {
     el("circle", { cx: BX(s.model_brier), cy: y, r: 7, fill: "#FB4F14" }, svg);
   });
   txt(svg, (sx + 70 + sr) / 2, 90 + bs.length * rh + 24, "← BETTER (LOWER)", { "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#6E6E75", "letter-spacing": ".08em" });
+  return svg;
+}
+// Win rates as horizontal bars from 0 to 100%, with a dashed 50% line. Highlighted row in the model color.
+function ratebars(c) {
+  const rh = 96, svg = newSvg(60 + c.rows.length * rh + 70), l = 330, r = W - 120, X = lin(0, 1, l, r);
+  for (const v of [0, 0.25, 0.5, 0.75, 1]) txt(svg, X(v), 44, Math.round(v * 100) + "%", { "text-anchor": "middle", "font-size": 18, "font-weight": 300, fill: C.tick });
+  c.rows.forEach((x, i) => {
+    const y = 64 + i * rh, col = x.hl ? "#FB4F14" : "#5A5A62";
+    txt(svg, l - 22, y + rh / 2 - 4, x.label, { "text-anchor": "end", "font-size": 22, "font-weight": 900, fill: x.hl ? C.title : "#BDBDBD" });
+    el("rect", { x: l, y: y + 8, width: Math.max(2, X(x.v) - l), height: rh - 34, rx: 6, fill: col }, svg);
+    txt(svg, X(x.v) + 12, y + rh / 2 - 2, fmt(x.v, "pct"), { "font-size": 30, style: "font-family:var(--num)", "font-weight": 600, fill: x.hl ? "#FB4F14" : "#BDBDBD" });
+  });
+  dashed(svg, X(0.5), 54, X(0.5), 64 + c.rows.length * rh);
+  txt(svg, (l + r) / 2, 64 + c.rows.length * rh + 44, c.axis || "", { "text-anchor": "middle", "font-size": 20, "font-weight": 900, fill: C.title });
+  return svg;
+}
+// One row per team, one dot per game this season, colored by who picked it right (same colors as the Recap grid).
+function pickdots(c) {
+  const PC = { model: "#FB4F14", market: "#4FA3F7", both: "#6E6E75", neither: "#2A2A2E" };
+  const wks = c.rows.flatMap(r => r.games.map(g => g.week)), w0 = Math.min(1, ...wks), w1 = Math.max(w0 + 1, ...wks);
+  const svg = newSvg(110 + c.rows.length * 130 + 70), l = 290, r = W - 40, X = lin(w0, w1, l, r);
+  c.rows.forEach((row, i) => {
+    const y = 90 + i * 130, m = T(row.team);
+    logo(svg, row.team, 50, y, 50, {});
+    txt(svg, 88, y + 9, m.nick.toUpperCase(), { "font-size": 22, "font-weight": 900, fill: m.accent });
+    el("line", { x1: l, x2: r, y1: y, y2: y, stroke: C.grid, "stroke-width": 2 }, svg);
+    for (const g of row.games) {
+      const d = el("circle", { cx: X(g.week), cy: y, r: 17, fill: PC[g.res], stroke: g.res === "neither" ? "#55555B" : "none", "stroke-width": 2 }, svg);
+      const t = el("title", {}, d); t.textContent = g.tip;
+    }
+  });
+  const yl = 90 + c.rows.length * 130 - 40;
+  for (let w = w0; w <= w1; w++) if ((w - w0) % 2 === 0) txt(svg, X(w), yl, "WK " + w, { "text-anchor": "middle", "font-size": 15, "font-weight": 300, fill: C.tick });
+  ["both", "model", "market", "neither"].forEach((k, j) => {
+    const lx = 50 + j * ((W - 60) / 4);
+    el("circle", { cx: lx + 9, cy: yl + 40, r: 9, fill: PC[k], stroke: k === "neither" ? "#55555B" : "none", "stroke-width": 2 }, svg);
+    txt(svg, lx + 26, yl + 46, c.labels[k], { "font-size": 17, fill: C.sub });
+  });
   return svg;
 }
 function lineChart(series, opt) {
@@ -1030,7 +1074,7 @@ function splits(c) {
   txt(svg, 40, 460, "EPA PER DROPBACK · DEFENSE ROWS = WHAT IT ALLOWS", { "font-size": 13, "font-weight": 800, fill: C.tick });
   return svg;
 }
-const CHARTS = { dumbbell, redzone, downs, explmap, wpline, quarters, tree, tug, thirds, penalties, splits, passchart, runchart, rcvchart, drives, fourthmap, zones, strips, elotrend, pbars, cumline, tline, scatter, pscatter, duel, bars, gaps, splits, trend, pstrip, probbars, waterfall, dist, injuries, units, calib };
+const CHARTS = { dumbbell, redzone, downs, explmap, wpline, quarters, tree, tug, thirds, penalties, splits, passchart, runchart, rcvchart, drives, fourthmap, zones, strips, elotrend, pbars, cumline, tline, scatter, pscatter, duel, bars, gaps, splits, trend, pstrip, probbars, waterfall, dist, injuries, units, calib, ratebars, pickdots };
 
 
 /* ---------- card ---------- */

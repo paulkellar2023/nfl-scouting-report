@@ -303,7 +303,7 @@ def backtest(feat, min_train=2):
                      "mkt_brier": round(float(np.mean((te["pm"].astype(float) - y) ** 2)), 4),
                      "model_acc": round(float(np.mean((te["p"] > 0.5) == y)), 3),
                      "mkt_acc": round(float(np.mean((te["pm"].astype(float) > 0.5) == y)), 3)})
-        preds.append(pd.DataFrame({"p": te["p"].values, "y": y}))
+        preds.append(pd.DataFrame({"p": te["p"].values, "y": y, "pm": te["pm"].astype(float).values, "season": int(s)}))
     calib = []
     if preds:
         pp = pd.concat(preds)
@@ -311,7 +311,8 @@ def backtest(feat, min_train=2):
         for b, g in pp.groupby("bin"):
             if len(g) >= 15:
                 calib.append({"pred": round(float(g["p"].mean()), 3), "obs": round(float(g["y"].mean()), 3), "n": int(len(g))})
-    return rows, calib
+    games = pd.concat(preds)[["p", "pm", "y", "season"]].round(3).values.tolist() if preds else []
+    return rows, calib, games
 
 
 def season_walk(allf, season, week):
@@ -363,7 +364,7 @@ def run(hist, season, week, starters, first_season):
     log.info("model: turnover-luck CV log loss raw %.4f vs adjusted %.4f -> using %s",
              variants["raw"][3], variants["lk"][3], pick)
     train = allf[allf["margin"].notna() & ((allf["season"] < season) | (allf["week"] < week))]
-    bt, calib = backtest(allf[allf["season"] < season])
+    bt, calib, bt_games = backtest(allf[allf["season"] < season])
     alpha = _fit_alpha(train)
     r = Ridge().fit(train, alpha)
     sig = _fit_sigma(r.predict(train), (train["margin"] > 0).astype(float).values)
@@ -408,7 +409,7 @@ def run(hist, season, week, starters, first_season):
             log.info("model shadow (roster moves): %s", shadow)
     except Exception:
         log.exception("roster shadow model failed")
-    meta = {"backtest": bt, "calib": calib, "sigma": sig, "alpha": alpha, "n_train": int(len(train)), "shadow": shadow,
+    meta = {"backtest": bt, "calib": calib, "bt_games": bt_games, "sigma": sig, "alpha": alpha, "n_train": int(len(train)), "shadow": shadow,
             "coef_pts_per_sd": {LABELS[f]: round(float(b), 2) for f, b in zip(FEATS, r.beta[:-1])},
             "hfa": round(float(r.beta[-1]), 2), "train_seasons": [int(first_season), int(season)],
             "injuries_available": bool(len(injt)), "season_walk": season_walk(allf, season, week),
