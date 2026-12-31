@@ -1,9 +1,10 @@
 {
  "status": "warn",
- "checked": "2026-12-31T15:20Z",
+ "checked": "2026-12-31T22:40Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
-  "wind: too few windy dropbacks; wind card skipped"
+  "wind: too few windy dropbacks; wind card skipped",
+  "weather: 17 of 17 forecast requests failed. First error: HTTPError: 429 Client Error: Too Many Requests for url: https://api.open-meteo.com/v1/forecast?latitude=39.095&longitude=-84.516&timezone=UTC&forecast_days=16&hourly=tempe {\"error\":true,\"reason\":\"Daily API request limit exceeded. Please try again tomorrow.\"}"
  ],
  "errors": [],
  "info": {
@@ -114,8 +115,8 @@
    "Ryan Miller": "MIA->NE",
    "Jared Wayne": "HOU->MIA",
    "Craig Reynolds": "WAS->TB",
-   "Hayden Rucci": "LAC->PHI",
    "Marquez Valdes-Scantling": "LAC->DAL",
+   "Hayden Rucci": "LAC->PHI",
    "Jaleel McLaughlin": "CLE->LAC",
    "Dameon Pierce": "PHI->CHI",
    "Jaydon Blue": "PHI->NO",
@@ -123,8 +124,8 @@
    "LaJohntay Wester": "BAL->NYG",
    "Devin Duvernay": "ARI->BAL",
    "Jauan Jennings": "MIN->WAS",
-   "Beaux Collins": "ATL->PHI",
-   "Gregory Desrosiers": "NYG->LAC"
+   "Gregory Desrosiers": "NYG->LAC",
+   "Beaux Collins": "ATL->PHI"
   },
   "nfl4th": {
    "plays": 3670
@@ -156,29 +157,23 @@
    "elo_teams": 35
   },
   "weather": {
-   "games": 32,
+   "games": 10,
    "sites": 17,
-   "failed": 0
+   "failed": 17
   },
-  "recap": "cached",
+  "recap": "llm",
   "recaps": {
    "graded": 0,
    "published": 103,
    "walk": 238
   },
-  "email_images": 9,
-  "email": {
-   "created": 1,
-   "total": 1,
-   "status": "about_to_send"
-  },
   "games": 16,
   "projected_games": 16,
   "summaries": {
-   "llm": 16,
+   "llm": 14,
    "rule": 0,
    "kept": 0,
-   "cached": 0
+   "cached": 2
   },
   "luck": {
    "turnover_adjusted": true,
