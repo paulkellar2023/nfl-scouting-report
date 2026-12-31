@@ -1,6 +1,6 @@
 {
  "status": "warn",
- "checked": "2026-12-31T06:06Z",
+ "checked": "2026-12-31T15:20Z",
  "warnings": [
   "pfr_bt: missing columns ['pass_attempts'], cards that need it are skipped",
   "wind: too few windy dropbacks; wind card skipped"
@@ -24,26 +24,27 @@
   "depth_qb1": {
    "teams": 32,
    "differs_from_starter": [
-    "ARI",
-    "ATL",
     "NE",
-    "NO",
     "PIT"
    ]
   },
   "injury_skips": {
-   "Daniel Jones": "roster status DEV",
+   "Tyler Shough": "roster status RES",
+   "Bijan Robinson": "Out last week, still on the report",
    "Xavier Legette": "roster status RES",
    "Kendre Miller": "roster status DEV",
    "Terry McLaurin": "roster status RES",
    "Theo Wease Jr.": "roster status DEV",
    "A.J. Brown": "roster status RES",
+   "Bucky Irving": "Out last week, still on the report",
    "Puka Nacua": "roster status RES",
    "Pierre Strong": "roster status DEV",
    "Chimere Dike": "roster status RES",
    "Michael Wilson": "roster status RES",
    "Saquon Barkley": "roster status RES",
+   "Mike Evans": "Out last week, still on the report",
    "Tucker Kraft": "roster status RES",
+   "Drake Maye": "Out last week, still on the report",
    "Elijah Mitchell": "roster status CUT",
    "Jalen Hurts": "roster status RES",
    "Jake Ferguson": "roster status RES"
@@ -51,9 +52,7 @@
   "bench_skips": {
    "Samaje Perine": "depth chart RB2, not a projected starter",
    "Andrei Iosivas": "depth chart WR3, not a projected starter",
-   "Spencer Rattler": "depth chart QB2, not a projected starter",
    "Jordyn Tyson": "depth chart WR2, not a projected starter",
-   "Tyler Shough": "backup QB",
    "Bryce Lance": "0% of snaps in his team's last 3 games",
    "Emanuel Wilson": "depth chart RB2, not a projected starter",
    "Anthony Gould": "depth chart WR2, not a projected starter",
@@ -72,10 +71,8 @@
    "Braelon Allen": "depth chart RB2, not a projected starter",
    "Tim Patrick": "0% of snaps in his team's last 3 games",
    "Kyren Williams": "depth chart RB2, not a projected starter",
-   "Bucky Irving": "25% of snaps in his team's last 3 games",
    "Chris Godwin Jr.": "24% of snaps in his team's last 3 games",
    "Germie Bernard": "depth chart WR2, not a projected starter",
-   "Carson Beck": "backup QB",
    "Reggie Virgil": "depth chart WR2, not a projected starter",
    "Kyle Monangai": "depth chart RB2, not a projected starter",
    "Luther Burden III": "depth chart WR2, not a projected starter",
@@ -89,7 +86,6 @@
    "Ja'Kobi Lane": "depth chart WR2, not a projected starter",
    "Tee Higgins": "depth chart WR2, not a projected starter",
    "Jalen Nailor": "depth chart WR2, not a projected starter",
-   "Drake Maye": "backup QB",
    "Jalen Coker": "depth chart WR2, not a projected starter",
    "Jordan Watkins": "depth chart WR5, not a projected starter",
    "Tyrell Shavers": "depth chart WR4, not a projected starter"
@@ -115,20 +111,20 @@
    "Jimmy Horn Jr.": "CAR->CLE",
    "Cooper Rush": "ATL->PIT",
    "Odell Beckham Jr.": "NYG->MIN",
-   "Jared Wayne": "HOU->MIA",
    "Ryan Miller": "MIA->NE",
+   "Jared Wayne": "HOU->MIA",
    "Craig Reynolds": "WAS->TB",
    "Hayden Rucci": "LAC->PHI",
    "Marquez Valdes-Scantling": "LAC->DAL",
    "Jaleel McLaughlin": "CLE->LAC",
    "Dameon Pierce": "PHI->CHI",
    "Jaydon Blue": "PHI->NO",
-   "LaJohntay Wester": "BAL->NYG",
    "Pierre Strong": "GB->PIT",
+   "LaJohntay Wester": "BAL->NYG",
    "Devin Duvernay": "ARI->BAL",
    "Jauan Jennings": "MIN->WAS",
-   "Gregory Desrosiers": "NYG->LAC",
-   "Beaux Collins": "ATL->PHI"
+   "Beaux Collins": "ATL->PHI",
+   "Gregory Desrosiers": "NYG->LAC"
   },
   "nfl4th": {
    "plays": 3670
@@ -164,11 +160,17 @@
    "sites": 17,
    "failed": 0
   },
-  "recap": "llm",
+  "recap": "cached",
   "recaps": {
    "graded": 0,
    "published": 103,
    "walk": 238
+  },
+  "email_images": 9,
+  "email": {
+   "created": 1,
+   "total": 1,
+   "status": "about_to_send"
   },
   "games": 16,
   "projected_games": 16,
@@ -183,7 +185,7 @@
    "fumbles_in_data": true,
    "cv_ll": {
     "raw": 0.6283,
-    "adjusted": 0.6266
+    "adjusted": 0.6265
    }
   },
   "model": {
@@ -193,12 +195,12 @@
    "hfa": 1.68,
    "n_train": 2801,
    "shadow": {
-    "events": 4734,
+    "events": 4745,
     "nonzero_share": 0.084,
     "coef_pts_per_sd": 0.27,
     "cv_ll": {
-     "base": 0.6266,
-     "with_roster": 0.6267
+     "base": 0.6265,
+     "with_roster": 0.6266
     }
    }
   }
